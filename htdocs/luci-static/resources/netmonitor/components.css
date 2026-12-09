@@ -462,9 +462,11 @@ html[data-nm-perf="low"] .nm-tcard {
 .nm-ring-text span { font-size: var(--nm-fs-2xs); color: var(--nm-text-tertiary); }
 .nm-spark { width: 100%; height: 46px; display: block; }
 
-/* 页脚状态栏（overview P4） */
+/* 页脚状态栏（overview P4）
+ * 与 .nm-hero-showcase 同理：本元素带 .nm-tcard，必须显式覆盖
+ * flex-direction:column，否则内容纵向堆叠、卡片被撑高且居中空白。 */
 .nm-footer-panel {
-	display: flex; align-items: center; gap: var(--nm-space-4);
+	display: flex; flex-direction: row; align-items: center; gap: var(--nm-space-4);
 	flex-wrap: wrap; min-height: auto; padding: var(--nm-space-3) var(--nm-space-4);
 	font-size: var(--nm-fs-sm);
 }
