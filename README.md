@@ -248,7 +248,7 @@ config target 'baidu'
 <a id="best-practices"></a>
 ## 🛠️ 工业级避坑指南与最佳实践
 
-本项目沉淀了 14 项关于 OpenWrt、LuCI、ucode 及 Linux 守护进程运维的工程级避坑方案：
+本项目沉淀了 13 项关于 OpenWrt、LuCI、ucode 及 Linux 守护进程运维的工程级避坑方案：
 
 ### 一、LuCI 前端与设计系统规范
 1. **模块加载器类型约束**：LuCI 强制执行 `Class.isSubclass(_class)`，工具模块统一采用 `return Class.extend({...});`，严禁使用 `Class.singleton`，避免触发 `factory yields invalid constructor`。
@@ -266,6 +266,10 @@ config target 'baidu'
 9. **procd PIDFILE 所有权规范**：通过 `procd_set_param pidfile` 托管的文件严禁在 `stop_service()` 中手动 `rm`，否则 procd 将抛出 `Failed to remove pidfile: No such file or directory`。
 10. **环境重载变量残留**：`config_load` 仅导出当前配置，不会清理旧轮次已导出的环境变量。重载前必须通过 `for v in $(set | ...)` 强制清空 `CONFIG_*` 缓存，且不得使用管道 `| while`，防止 `unset` 仅在子 Shell 生效。
 11. **Windows Git 执行权限保护**：在 Windows 开发环境下，文件权限容易被固化为 `100644`。发布前必须通过 `git update-index --chmod=+x` 确保 init 与 daemon 脚本的可执行位。
+
+### 四、多语言完整性
+12. **v2 数据字段文案漏收录**：`nm-app.js` 的部分 UI 文案是对象字段（`{ label: 'Enable monitoring' }`、`HEALTH.good.text`），不是 `t('...')` 直接调用。`po/gen_po.py` 只收 `t()`/`_()` 字面量时会把它们整体漏掉——即使 `ZH` 字典已翻译，po/lmo 里也无该 msgid，中文固件上直接透英文。现由 `DATA_FIELD_PAT` 收集 `label`/`title`/`hint`/`text` 字段值（正则排除 CSS 类名、数字范围、SVG 路径），渲染层（Field 组件）对字段值再包一层 `t()`。新增此类文案时务必同步 `ZH`，否则 CI 的 `untranslated` 检查会拦截。
+13. **主题跟随系统**：v2 的 `tokens.css` 以浅色毛玻璃为默认（白色半透明卡片 + `backdrop-filter`），`@media (prefers-color-scheme: dark)` 下切回深色，与 LuCI Vantage 主题自身的跟随逻辑一致。硬编码的 `rgba(255,255,255,x)` 叠加层统一改为 `--nm-ov-*` 变量，避免浅色主题下白色叠加消失。修改后浏览器需 `Ctrl+Shift+R` 强刷（资源 URL 带固定版本号 + ETag 缓存）。
 
 ---
 

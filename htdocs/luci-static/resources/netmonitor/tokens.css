@@ -15,6 +15,84 @@
  * 写在 color-mix() 声明之前；老浏览器不认 color-mix 时自动用回退值。
  */
 
+/* 浅色毛玻璃主题（默认）：跟随系统，系统深色时由下方 media query 覆盖为深色 */
+:root,
+.nm-root,
+.nm-modal,
+.nm-dlg-host,
+.nm-toast-host,
+.nm-dlg,
+.nm-dlg-mask {
+	--nm-bg-base: #EEF2F8;
+	--nm-bg-input: #FFFFFF;
+	--nm-bg-surface: #FFFFFF;
+	--nm-bg-raised: #F8FAFC;
+	--nm-bg-overlay: #FFFFFF;
+	--nm-text-primary: #0F172A;
+	--nm-text-secondary: #475569;
+	--nm-text-tertiary: #64748B;
+	--nm-text-disabled: #94A3B8;
+	--nm-brand: #0891B2;
+	--nm-accent: #4F46E5;
+	--nm-brand-strong: #155E75;
+	--nm-state-excellent: #059669;
+	--nm-state-good: #16A34A;
+	--nm-state-fair: #D97706;
+	--nm-state-poor: #EA580C;
+	--nm-state-severe: #DC2626;
+	--nm-state-down: #DC2626;
+	--nm-state-unknown: #64748B;
+	--nm-chart-1: #0891B2;
+	--nm-chart-2: #D97706;
+	--nm-chart-3: #059669;
+	--nm-chart-4: #DB2777;
+	--nm-chart-5: #4F46E5;
+	--nm-chart-6: #EA580C;
+	--nm-chart-7: #9333EA;
+	--nm-chart-8: #64748B;
+	--nm-glass-bg: rgba(255, 255, 255, 0.72);
+	--nm-glass-bg-blur: rgba(255, 255, 255, 0.52);
+	--nm-glass-border: rgba(255, 255, 255, 0.85);
+	--nm-glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.65), rgba(255, 255, 255, 0) 40%);
+	--nm-glass-shadow: 0 8px 24px rgba(15, 23, 42, 0.10);
+	--nm-glass-blur: 14px;
+	--nm-mask: rgba(15, 23, 42, 0.32);
+	--nm-divider: 1px solid rgba(15, 23, 42, 0.08);
+	--nm-region-overseas: #7C3AED;
+	--nm-chip-excellent-bg: rgba(5, 150, 105, 0.12);
+	--nm-chip-excellent-bd: rgba(5, 150, 105, 0.30);
+	--nm-chip-good-bg: rgba(22, 163, 74, 0.12);
+	--nm-chip-good-bd: rgba(22, 163, 74, 0.30);
+	--nm-chip-fair-bg: rgba(217, 119, 6, 0.12);
+	--nm-chip-fair-bd: rgba(217, 119, 6, 0.30);
+	--nm-chip-poor-bg: rgba(234, 88, 12, 0.12);
+	--nm-chip-poor-bd: rgba(234, 88, 12, 0.30);
+	--nm-chip-severe-bg: rgba(220, 38, 38, 0.12);
+	--nm-chip-severe-bd: rgba(220, 38, 38, 0.30);
+	--nm-chip-down-bg: rgba(220, 38, 38, 0.12);
+	--nm-chip-down-bd: rgba(220, 38, 38, 0.30);
+	--nm-chip-unknown-bg: rgba(100, 116, 139, 0.12);
+	--nm-chip-unknown-bd: rgba(100, 116, 139, 0.30);
+	--nm-danger: #DC2626;
+	--nm-danger-hover: #B91C1C;
+	--nm-ov-0: rgba(15, 23, 42, 0);
+	--nm-ov-2: rgba(15, 23, 42, 0.022);
+	--nm-ov-3: rgba(15, 23, 42, 0.03);
+	--nm-ov-4: rgba(15, 23, 42, 0.04);
+	--nm-ov-5: rgba(15, 23, 42, 0.05);
+	--nm-ov-6: rgba(15, 23, 42, 0.06);
+	--nm-ov-7: rgba(15, 23, 42, 0.07);
+	--nm-ov-8: rgba(15, 23, 42, 0.08);
+	--nm-ov-10: rgba(15, 23, 42, 0.10);
+	--nm-ov-12: rgba(15, 23, 42, 0.12);
+	--nm-ov-14: rgba(15, 23, 42, 0.14);
+	--nm-ov-16: rgba(15, 23, 42, 0.16);
+	--nm-ov-18: rgba(15, 23, 42, 0.18);
+	--nm-ov-22: rgba(15, 23, 42, 0.22);
+}
+
+/* 深色主题：系统偏好为深色时生效（跟随系统） */
+@media (prefers-color-scheme: dark) {
 :root,
 .nm-root,
 .nm-modal,
@@ -172,4 +250,21 @@
 	/* 旧组件里直接认的色值别名（chart palette 旧色，仅降级兜底用） */
 	--nm-cyan: var(--nm-brand);
 	--nm-blue: var(--nm-accent);
+
+	/* 半透明叠加层：深色主题下用白色叠加 */
+	--nm-ov-0: rgba(255, 255, 255, 0);
+	--nm-ov-2: rgba(255, 255, 255, 0.022);
+	--nm-ov-3: rgba(255, 255, 255, 0.03);
+	--nm-ov-4: rgba(255, 255, 255, 0.04);
+	--nm-ov-5: rgba(255, 255, 255, 0.05);
+	--nm-ov-6: rgba(255, 255, 255, 0.06);
+	--nm-ov-7: rgba(255, 255, 255, 0.07);
+	--nm-ov-8: rgba(255, 255, 255, 0.08);
+	--nm-ov-10: rgba(255, 255, 255, 0.10);
+	--nm-ov-12: rgba(255, 255, 255, 0.12);
+	--nm-ov-14: rgba(255, 255, 255, 0.14);
+	--nm-ov-16: rgba(255, 255, 255, 0.16);
+	--nm-ov-18: rgba(255, 255, 255, 0.18);
+	--nm-ov-22: rgba(255, 255, 255, 0.22);
+}
 }

@@ -15,6 +15,23 @@
 辅助小节另用 `验证`（该版的验证结论）/`文档`（纯文档同步）/`撤回`（推翻上一版的决定）。
 
 
+## [Unreleased]
+
+### 修复
+
+- **v2 中文翻译补齐**：`po/gen_po.py` 原先只收集 `t('...')` / `_('...')` 字面量调用，`nm-app.js` 中以数据字段形式存在的 UI 文案（`{ label: 'Enable monitoring' }`、`HEALTH.good.text` 等 `label`/`title`/`hint`/`text` 字段）被整体漏收。结果是 ZH 字典虽已翻译，po/lmo 却无对应 msgid，中文固件上直接透出英文（如 "Network is healthy"、"Enable monitoring"）。新增 `DATA_FIELD_PAT` 收集这类字段值（正则排除 CSS 类名、数字范围、SVG 路径等非文案值），补齐 27 条此前未登记的中文译文，po 条目由 219 增至 257 条。
+- **设置页字段标签未翻译**：`Field` 组件的 `label` / `hint` 此前直接渲染数据字段的英文原文，不经 `t()`，即便 po 补齐仍透英文。渲染时统一包 `t()`；调用方已传译文时 LuCI 的 `_()` 查不到 msgid 会原样返回，二次包裹安全。
+- **v2 模块 ESM 导出不兼容 LuCI**：`nm-app.js` 末尾的 12 条 `export var xxx=__app.xxx;` 是 rollup 的 ESM 打包产物，而 LuCI 资源加载器用 `eval('(function(...){ 源码 })')` 执行模块，不认 ESM 语法，浏览器抛 `Unexpected token 'export'`、页面空白。改为等价的 `return Class.extend({__name__:'NetMonitor.nmApp', ...})`，与 `common.js` 等模块的导出契约一致。
+
+### 变更
+
+- **主题跟随系统，默认白色毛玻璃**：`tokens.css` 以浅色变量为默认（背景 `#EEF2F8`、玻璃 `rgba(255,255,255,0.72)`、深色文字 `#0F172A`、青色品牌 `#0891B2`），`@media (prefers-color-scheme: dark)` 下回退深色，与 LuCI Vantage 主题自身的系统跟随逻辑一致。`base.css` / `components.css` 中 22 处硬编码 `rgba(255,255,255,x)` 叠加层改为 `--nm-ov-*` 主题变量，保证浅色主题下层次不消失；保留既有 `@supports (backdrop-filter)` 三态降级机制。
+
+### 验证
+
+- CI 静态检查全绿：`untranslated: 0`、后端错误文案无遗漏、ZH 无重复键、无核心词典冲突；守护进程 139 项、图标 406 项、前端护栏 298 项断言全部通过；全部 JS `node --check` 通过。
+- 实机（ImmortalWrt SNAPSHOT / aarch64_cortex-a53）浏览器强刷后页面完整渲染，7 标签齐全，概览健康态与目标数据正常，白色毛玻璃生效。
+
 ## [1.7.0] - 2026-12-09
 
 本版为一次重大版本：前端 v2 UI 全面重构（引入轻量现代框架），并修复代码审查中发现的 3 项 RTT 统计口径问题。RPC / UCI 契约完全不动，v2 只是消费方。

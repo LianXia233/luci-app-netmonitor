@@ -488,6 +488,38 @@ ZH = {
     'View history details': '查看历史详情',
     'est.': '估算',
     'targets': '目标',
+
+    # ------------------------------------------- v2 数据字段型文案（label/hint/text）
+    # 这些字符串以对象字段形式写在 nm-app.js 的 GROUPS / HEALTH 表里，
+    # 运行时由渲染层包 t() 翻译，但不是 t('...') 直接调用，
+    # 靠 po/gen_po.py 的 DATA_FIELD_PAT 收集。漏登即以英文透出。
+    'Probing': '探测设置',
+    'Probe interval (s)': '探测间隔（秒）',
+    'Timeout (s)': '超时（秒）',
+    'Default protocol': '默认协议',
+    'Default address family': '默认地址族',
+    'Enable history persistence': '启用历史持久化',
+    'Persist interval (s)': '落盘间隔（秒）',
+    'Max in-memory points': '内存采样点上限',
+    'Excellent latency below (ms)': '优秀延迟低于（毫秒）',
+    'Good latency below (ms)': '良好延迟低于（毫秒）',
+    'Fair latency below (ms)': '一般延迟低于（毫秒）',
+    'Poor latency below (ms)': '较差延迟低于（毫秒）',
+    'Strictly less than → Excellent': '严格小于 → 优秀',
+    'Strictly less than → Good': '严格小于 → 良好',
+    'Strictly less than → Fair': '严格小于 → 一般',
+    'At or above → Severe': '达到或超过 → 严重',
+    'Packet loss warning (%)': '丢包告警阈值（%）',
+    'At or above → Warning': '达到或超过 → 告警',
+    'Packet loss critical (%)': '丢包严重阈值（%）',
+    'At or above → Critical': '达到或超过 → 严重',
+    'Consecutive failures warning': '连续失败告警阈值',
+    'Consecutive failures critical': '连续失败严重阈值',
+    'UI refresh interval (s)': '界面刷新间隔（秒）',
+    'Notifications (reserved)': '通知（预留）',
+    'Enable notifications (reserved)': '启用通知（预留）',
+    'Notification URL (reserved)': '通知地址（预留）',
+    'RTT': 'RTT',
 }
 
 # 手工补充（来自数组常量 / 动态拼接，正则无法直接提取）
@@ -504,6 +536,32 @@ EXTRA = [
 # 这里同时收集两种调用形式；注释里的示例字面量由各源码文件自行避免（见
 # views/settings.js 的头注释），不再在这里靠白名单打补丁。
 PAT = re.compile(r"\b(?:_|t)\('((?:[^'\\]|\\.)*)'\)")
+
+# v2 UI（nm-app.js）的部分文案以「数据字段」形式存在，例如
+#   { label: 'Enable monitoring', hint: '1–3600' }
+#   HEALTH = { good: { text: 'Network is healthy' } }
+# 这些字符串运行时由 Field/HEALTH 渲染层包 t() 翻译（见 nm-app.js），
+# 但上面只匹配 t('...') / _('...') 调用的 PAT 抓不到它们——结果是 ZH 字典
+# 明明已翻译、po/lmo 却没有该 msgid，中文固件上直接透出英文。
+# 这里补一条针对「文案型数据字段」的正则，把 label/title/hint/text 的值
+# 也纳入收集。filters 排除 CSS 类名、属性值、纯数字范围与 SVG 路径等
+# 非文案值（它们不含连续字母，或命中下面 SKIP_FIELD_VALUE 前缀特征）。
+DATA_FIELD_PAT = re.compile(
+    r"\b(?:label|title|hint|text)\s*:\s*'((?:[^'\\]|\\.)*)'")
+SKIP_FIELD_VALUE = re.compile(
+    r'^(?:nm-|var\(|<|M\d|[-\d.\s–]+$)')
+
+
+def collect_data_fields(src, add):
+    """收集 nm-app.js 里文案型数据字段的值（见 DATA_FIELD_PAT 注释）。"""
+    for m in DATA_FIELD_PAT.finditer(src):
+        v = m.group(1).replace("\\'", "'")
+        # 必须含至少两个连续字母，排除 '1–3600'、'●'、'—' 等非文案值
+        if not re.search(r'[A-Za-z]{2,}', v):
+            continue
+        if SKIP_FIELD_VALUE.match(v):
+            continue
+        add(v)
 
 # 映射表取值模式：'key': 'value'（精确表） / msg: 'value'（带参表）
 PAIR = re.compile(r"'([^']+)':\s*'((?:[^'\\]|\\.)*)'")
@@ -655,6 +713,8 @@ def collect():
                 src = fh.read()
             for m in PAT.finditer(src):
                 add(m.group(1).replace("\\'", "'"))
+            # 数据字段型文案（label/title/hint/text），见 DATA_FIELD_PAT 注释
+            collect_data_fields(src, add)
 
     # 菜单 JSON 中的 title
     if os.path.isfile(MENU):

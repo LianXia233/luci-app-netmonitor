@@ -820,10 +820,13 @@ function Segmented(props) {
  * 只有一个实现来源」的防护意图。上收到组件层统一导出：改 label / hint / error
  * 的呈现只需改一处，页面级再内联 Field 即视为回归。 */
 function Field(props) {
+	/* label/hint 来自 GROUPS 的数据字段（英文原文），必须经 t() 翻译，
+	   否则中文固件上设置页字段标签会以英文透出。调用方若已传译文，
+	   LuCI 的 _() 查不到 msgid 会原样返回，二次包裹安全。 */
 	return h('div', { class: 'nm-form-row' },
-		h('label', { class: 'nm-form-label' }, props.label),
+		h('label', { class: 'nm-form-label' }, t(props.label)),
 		h('div', null, props.children,
-			props.hint ? h('div', { class: 'nm-form-hint' }, props.hint) : null,
+			props.hint ? h('div', { class: 'nm-form-hint' }, t(props.hint)) : null,
 			props.error ? h('div', { class: 'nm-form-error', role: 'alert' }, props.error) : null));
 }
 
@@ -2788,15 +2791,4 @@ __exports.toast = toast;
 return __exports;
 })();
 var __app = __modules['app.entry.js'];
-export var adoptPreact = __app.adoptPreact;
-export var registerApi = __app.registerApi;
-export var renderView = __app.renderView;
-export var renderToastHost = __app.renderToastHost;
-export var Overview = __app.Overview;
-export var Realtime = __app.Realtime;
-export var Charts = __app.Charts;
-export var Regions = __app.Regions;
-export var History = __app.History;
-export var Targets = __app.Targets;
-export var Settings = __app.Settings;
-export var toast = __app.toast;
+return Class.extend({__name__:'NetMonitor.nmApp',adoptPreact:__app.adoptPreact,registerApi:__app.registerApi,renderView:__app.renderView,renderToastHost:__app.renderToastHost,Overview:__app.Overview,Realtime:__app.Realtime,Charts:__app.Charts,Regions:__app.Regions,History:__app.History,Targets:__app.Targets,Settings:__app.Settings,toast:__app.toast});
