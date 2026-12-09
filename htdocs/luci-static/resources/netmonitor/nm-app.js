@@ -1383,7 +1383,7 @@ function Overview(props) {
 			h('div', { class: 'nm-page-actions' },
 				h('button', { type: 'button', class: 'nm-btn nm-btn-secondary', onClick: st.refresh },
 					st.pending ? h('span', { class: 'nm-spinner', style: { width: '14px', height: '14px' } }) : null,
-					t('Refresh'))),
+					t('Refresh')))),
 
 		/* P0 Hero 健康度（雷达球 + 大字评级） */
 		h('section', { class: 'nm-tcard nm-hero-showcase' },
@@ -1398,7 +1398,7 @@ function Overview(props) {
 					stat(percent(overall.loss), t('Packet loss')),
 					stat(String(overall.online || 0), t('Online')),
 					stat(String(overall.offline || 0), t('Abnormal')),
-					stat(String(overall.total || 0), t('Targets')))))),
+					stat(String(overall.total || 0), t('Targets'))))),
 
 		/* 异常通知条（Hero 与 KPI 之间，不可折叠到下方） */
 		d && !d.running ? h('div', { class: 'nm-banner nm-banner-warn', role: 'alert' },
@@ -2140,7 +2140,7 @@ function History(props) {
 				h('button', { type: 'button', class: 'nm-btn nm-btn-primary', disabled: status === 'querying',
 					onClick: query }, status === 'querying' ? t('Querying…') : t('Query')),
 				h('button', { type: 'button', class: 'nm-btn nm-btn-secondary',
-					onClick: function() { props.onExport && props.onExport(result); } }, t('Export'))),
+					onClick: function() { props.onExport && props.onExport(result); } }, t('Export')))),
 
 		/* 持久化关闭告警常驻 */
 		persistenceOff ? h('div', { class: 'nm-banner nm-banner-warn', role: 'status' },
@@ -2165,7 +2165,7 @@ function History(props) {
 				h('select', { class: 'nm-select', value: target, 'aria-label': t('Target'),
 					onChange: function(e) { setTarget(e.target.value); } },
 					h('option', { value: 'all' }, t('All')),
-					targets.map(function(tg) { return h('option', { value: tg.id, key: tg.id }, tg.name || tg.id); }))))),
+					targets.map(function(tg) { return h('option', { value: tg.id, key: tg.id }, tg.name || tg.id); })))),
 
 		/* 结果区 */
 		status === 'querying' ? h(Loading, { text: t('Querying…') }) : null,
