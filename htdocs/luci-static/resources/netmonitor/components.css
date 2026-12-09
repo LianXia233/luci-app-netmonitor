@@ -91,10 +91,13 @@ html[data-nm-perf="low"] .nm-tcard {
 .nm-icon-card-svg svg { width: 100%; height: 100%; }
 .nm-icon-card-body { min-width: 0; }
 
-/* Hero 健康度卡（§7.1）：雷达球 + 大字评级 */
+/* Hero 健康度卡（§7.1）：雷达球 + 大字评级
+ * 必须显式声明 flex-direction:row —— 本元素同时带 .nm-tcard，
+ * 后者定义了 flex-direction:column，若不覆盖会把雷达球堆到文字上方，
+ * 内容纵向拉伸到 260px 高且上方大片空白（2026-12 实机截图实测）。 */
 .nm-hero-showcase {
-	display: flex; align-items: center; gap: var(--nm-space-6);
-	min-height: 168px; padding: var(--nm-space-6);
+	display: flex; flex-direction: row; align-items: center; gap: var(--nm-space-6);
+	min-height: 0; padding: var(--nm-space-5) var(--nm-space-6);
 }
 .nm-hero-orb-wrap { flex: 0 0 auto; width: 104px; height: 104px; }
 .nm-hero-orb-wrap svg { width: 100%; height: 100%; display: block; }

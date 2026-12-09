@@ -54,6 +54,9 @@ msgstr "目标无效"
 msgid "Check failed"
 msgstr "检测失败"
 
+msgid "Unknown"
+msgstr "未知"
+
 msgid "Icon"
 msgstr "图标"
 
@@ -660,6 +663,27 @@ msgstr "启用通知（预留）"
 msgid "Notification URL (reserved)"
 msgstr "通知地址（预留）"
 
+msgid "All monitored targets respond normally."
+msgstr "所有监控目标响应正常。"
+
+msgid "Add and enable monitoring targets to start collecting data."
+msgstr "请添加并启用监控目标以开始采集数据。"
+
+msgid "Some targets are unreachable or unstable. Check detailed target cards below."
+msgstr "部分目标不可达或不稳定，详见下方目标卡片。"
+
+msgid "No changes"
+msgstr "无改动"
+
+msgid "Unsaved changes"
+msgstr "有未保存的修改"
+
+msgid "Changes staged"
+msgstr "有暂存的修改"
+
+msgid "Running"
+msgstr "运行中"
+
 msgid "(current)"
 msgstr "（当前值）"
 
@@ -695,9 +719,6 @@ msgstr "严重"
 
 msgid "Offline"
 msgstr "离线"
-
-msgid "Unknown"
-msgstr "未知"
 
 msgid "1 min"
 msgstr "最近 1 分钟"

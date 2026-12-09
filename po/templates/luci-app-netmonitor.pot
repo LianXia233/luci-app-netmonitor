@@ -54,6 +54,9 @@ msgstr ""
 msgid "Check failed"
 msgstr ""
 
+msgid "Unknown"
+msgstr ""
+
 msgid "Icon"
 msgstr ""
 
@@ -660,6 +663,27 @@ msgstr ""
 msgid "Notification URL (reserved)"
 msgstr ""
 
+msgid "All monitored targets respond normally."
+msgstr ""
+
+msgid "Add and enable monitoring targets to start collecting data."
+msgstr ""
+
+msgid "Some targets are unreachable or unstable. Check detailed target cards below."
+msgstr ""
+
+msgid "No changes"
+msgstr ""
+
+msgid "Unsaved changes"
+msgstr ""
+
+msgid "Changes staged"
+msgstr ""
+
+msgid "Running"
+msgstr ""
+
 msgid "(current)"
 msgstr ""
 
@@ -694,9 +718,6 @@ msgid "Severe"
 msgstr ""
 
 msgid "Offline"
-msgstr ""
-
-msgid "Unknown"
 msgstr ""
 
 msgid "1 min"

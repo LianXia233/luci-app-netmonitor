@@ -354,6 +354,9 @@ ZH = {
     'Save & Apply': '保存并应用',
     'Discard changes': '放弃修改',
     'Unsaved changes': '有未保存的修改',
+    'No changes': '无改动',
+    'Changes staged': '有暂存的修改',
+    'Running': '运行中',
     'All changes applied': '所有修改已应用',
     'Changes discarded': '已放弃修改',
     'Please enter a whole number': '请填写整数',
@@ -563,6 +566,69 @@ def collect_data_fields(src, add):
             continue
         add(v)
 
+
+# t()/_() 的实参不一定是字面量：hero 副标题用三元表达式在多个文案间选择，
+#   t(hinfo.grade === 'excellent' ? 'A.' : hinfo.grade === 'unknown' ? 'B.' : 'C.')
+# PAT 只认 t('字面量')，抓不到这种调用，导致 A/B/C 三个 msgid 从未进 po，
+# 即使 ZH 字典已翻译，中文固件上仍整句透英文（2026-12 实机截图发现）。
+# 这里按括号深度取出每个 t()/_() 调用的完整实参，再抓其中所有单引号字面量。
+# 用 class 字符过滤排除 CSS 类名、颜色/CSS 变量、SVG 路径等非文案值。
+T_CALL_HEAD = re.compile(r"\b(?:_|t)\(")
+T_STRING = re.compile(r"'((?:[^'\\]|\\.)*)'")
+T_SKIP = re.compile(r'^(?:nm-|var\(|<|M\d|#[0-9a-fA-F]|[-\d.\s–]+$)')
+
+
+def collect_t_call_args(src, add):
+    """收集 t()/_() 调用实参中的字符串字面量（含三元/嵌套表达式）。"""
+    for head in T_CALL_HEAD.finditer(src):
+        depth = 1
+        i = head.end()
+        n = len(src)
+        while i < n and depth:
+            c = src[i]
+            if c == "'":
+                # 跳过完整字符串字面量（含转义），其中的引号不计入括号深度
+                i += 1
+                while i < n:
+                    if src[i] == "\\":
+                        i += 2
+                        continue
+                    if src[i] == "'":
+                        i += 1
+                        break
+                    i += 1
+                continue
+            if c == '"':
+                i += 1
+                while i < n:
+                    if src[i] == "\\":
+                        i += 2
+                        continue
+                    if src[i] == '"':
+                        i += 1
+                        break
+                    i += 1
+                continue
+            if c == "(":
+                depth += 1
+            elif c == ")":
+                depth -= 1
+            i += 1
+        args_start = head.end()
+        args = src[args_start:i - 1] if depth == 0 else ''
+        for m in T_STRING.finditer(args):
+            v = m.group(1).replace("\\'", "'")
+            if not re.search(r'[A-Za-z]{2,}', v):
+                continue
+            if T_SKIP.match(v):
+                continue
+            # 紧跟在 === / !== / == / != 后的是比较键（grade/state 枚举值），
+            # 不是显示文案：如 hinfo.grade === 'excellent' ? 'A.' : 'B.'。
+            before = args[:m.start()].rstrip()
+            if re.search(r'(?:===|!==|==|!=)$', before):
+                continue
+            add(v)
+
 # 映射表取值模式：'key': 'value'（精确表） / msg: 'value'（带参表）
 PAIR = re.compile(r"'([^']+)':\s*'((?:[^'\\]|\\.)*)'")
 MSGVAL = re.compile(r"\bmsg:\s*'((?:[^'\\]|\\.)*)'")
@@ -715,6 +781,8 @@ def collect():
                 add(m.group(1).replace("\\'", "'"))
             # 数据字段型文案（label/title/hint/text），见 DATA_FIELD_PAT 注释
             collect_data_fields(src, add)
+            # t()/_() 实参里的字符串字面量（三元/嵌套表达式），见 collect_t_call_args 注释
+            collect_t_call_args(src, add)
 
     # 菜单 JSON 中的 title
     if os.path.isfile(MENU):

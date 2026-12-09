@@ -169,6 +169,12 @@ function applyProps(dom, props, prev) {
 			}
 		} else if (k === 'dangerouslySetInnerHTML') {
 			if (v && v.__html != null) dom.innerHTML = v.__html;
+		} else if (k === 'innerHTML') {
+			/* 源码里大量 SVG 宿主用 innerHTML: svgString 注入内置图形。
+			 * 若不当作特殊属性处理，会落到下方 setAttribute('innerHTML', ...)
+			 * 只设置一个同名 DOM 属性而不产生任何子节点，SVG 全部不可见。
+			 * 这些字符串均为内置常量，无用户输入，可安全注入。 */
+			if (v !== prev[k]) dom.innerHTML = v == null ? '' : String(v);
 		} else if (k === 'value' || k === 'checked') {
 			try { dom[k] = v == null ? '' : v; } catch (e) {}
 			if (v == null || v === false) dom.removeAttribute(k);
@@ -1390,9 +1396,9 @@ function Overview(props) {
 			h('div', { class: 'nm-hero-orb-wrap', innerHTML: heroSvg(hinfo.grade), 'aria-hidden': 'true' }),
 			h('div', { class: 'nm-hero-main' },
 				h('h3', { class: 'nm-hero-title nm-c-' + hinfo.grade }, hinfo.sym + ' ' + t(hinfo.text)),
-				h('div', { class: 'nm-hero-desc' }, t(hinfo.grade === 'good' ? 'All monitored targets respond normally.' :
+				h('div', { class: 'nm-hero-desc' }, t(hinfo.grade === 'excellent' ? 'All monitored targets respond normally.' :
 					hinfo.grade === 'unknown' ? 'Add and enable monitoring targets to start collecting data.' :
-					'Some targets are unreachable or unstable. See details below.')),
+					'Some targets are unreachable or unstable. Check detailed target cards below.')),
 				h('div', { class: 'nm-hero-stats-row' },
 					stat(latency(overall.current) + ' ms', t('Current latency')),
 					stat(percent(overall.loss), t('Packet loss')),
