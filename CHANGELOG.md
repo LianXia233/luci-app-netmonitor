@@ -26,6 +26,7 @@
 - **浅色主题全页面排版塌陷**：主题改造时把公共 token（间距 / 圆角 / 字体 / 动效 / 层级 / 控件尺寸 / 兼容别名）随整套深色变量一起塞进了 `@media (prefers-color-scheme: dark)`，浅色块只保留了颜色变量。系统为浅色时 `--nm-space-*` / `--nm-fs-*` / `--nm-gap` 等百分百引用失败，被吞进 `gap` / `padding` / `font-size`，所有视图的 KPI 数值与标签分家、元素重叠、卡片撑破。现把公共 token 抽到不受媒体查询影响的独立 `:root` 块，深色块只覆盖颜色；颜色类别名用 `var()` 引用主题 token，仍随系统自动切换。新增约定：公共度量 token 不得写进任一主题的媒体查询。
 - **Hero 雷达球不显示 + 卡片虚高**：`applyProps` 只识别 `dangerouslySetInnerHTML`，源码里 9 处 `innerHTML: svgString` 全部落到 `setAttribute('innerHTML', ...)`，只创建同名 DOM 属性而不产生 SVG 子节点，雷达球、空状态图、设置组图标全部不可见；`.nm-hero-showcase` 又同时继承 `.nm-tcard` 的 `flex-direction:column`，把本应左右排列的雷达球与文字纵向堆叠，卡片被撑到 261px 且上半部空白。修法：`applyProps` 增加 `innerHTML` 分支（均为内置常量 SVG，无 XSS 风险），hero 卡显式声明 `flex-direction:row` 并收紧 `min-height`/`padding`。
 - **Hero 副标题状态矛盾 + 整句透英文**：副标题判断写成 `hinfo.grade === 'good'`，但 HEALTH 表的 good 态 grade 实为 `excellent`，该分支永不成立——「网络正常」状态反而显示「部分目标不可达」。改为判断 `excellent`。同时这三条副标题和「无改动/有暂存的修改/运行中」是 `t(三元表达式)` 里的字面量，`gen_po.py` 的 `PAT` 只认 `t('字面量')`、抓不到，ZH 字典有译文却从未进 po/lmo，中文固件整句透英文。新增 `collect_t_call_args()` 按括号深度提取 `t()`/`_()` 实参内的字符串字面量（排除 `=== 'xxx'` 比较键），补齐译文，po 由 257 增至 264 条。
+- **表格表头与数据列错位 + 目标管理页无数据**：两个独立缺陷叠加。① `td.nm-num` 右对齐而 `<th>` 默认左对齐，整列错位约一个列宽——`th()` 增加 class 入参，Realtime / History / Targets / Regions 所有数值表头统一挂 `nm-num`，配套 `components.css` 的 `.nm-table thead th.nm-num { text-align:right }`。② 自研 micro runtime 的 `diffChildren()` 在 `<table>` 上下文按索引 `insertBefore` 做顺序纠正时，浏览器 foster-parenting 把真正 `<tbody>` 外提到 table 之外，数据行脱离列宽约束挤到左侧，表现为「目标管理页无数据」（RPC `get_targets` 实际返回 4 条）。三处修复：`diffChildren()` 对表格父节点跳过顺序纠正；`createDom()` 自动给 `.nm-table-box` 挂 `guardTableBox()`，`MutationObserver` 持续把游离表格结构节点归位；`Fragment` 异步重渲染丢子树改用 `display:contents` 普通 div，Targets 表格骨架常驻、loading/empty 收进 `<tbody>` 跨列行。
 
 ### 变更
 
@@ -35,6 +36,7 @@
 
 - CI 静态检查全绿：`untranslated: 0`、后端错误文案无遗漏、ZH 无重复键、无核心词典冲突；守护进程 139 项、图标 406 项、前端护栏 298 项断言全部通过；全部 JS `node --check` 通过。
 - 实机（ImmortalWrt SNAPSHOT / aarch64_cortex-a53）浏览器强刷后页面完整渲染，7 标签齐全，概览健康态与目标数据正常，白色毛玻璃生效。
+- 表格修复实机验证：目标管理 4 行、实时监控 4 行、国内/国外明细页均表头与数据逐列对齐；历史数据页因未启用持久化、6h 范围无数据，属预期状态。表格守卫 `MutationObserver` 引入后无回归。
 
 ## [1.7.0] - 2026-12-09
 

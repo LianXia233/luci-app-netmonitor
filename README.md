@@ -248,7 +248,7 @@ config target 'baidu'
 <a id="best-practices"></a>
 ## 🛠️ 工业级避坑指南与最佳实践
 
-本项目沉淀了 14 项关于 OpenWrt、LuCI、ucode 及 Linux 守护进程运维的工程级避坑方案：
+本项目沉淀了 19 项关于 OpenWrt、LuCI、ucode 及 Linux 守护进程运维的工程级避坑方案：
 
 ### 一、LuCI 前端与设计系统规范
 1. **模块加载器类型约束**：LuCI 强制执行 `Class.isSubclass(_class)`，工具模块统一采用 `return Class.extend({...});`，严禁使用 `Class.singleton`，避免触发 `factory yields invalid constructor`。
@@ -275,6 +275,7 @@ config target 'baidu'
 16. **虚拟 DOM 的 `innerHTML` 必须显式支持**：`nm-app.js` 的 `applyProps()` 若只处理 `dangerouslySetInnerHTML`，所有 `innerHTML: svgString`（雷达球、空状态图、组图标等 9 处）会落到 `setAttribute('innerHTML', ...)`——只创建同名属性、不生成任何子节点，SVG 全部不可见且不留报错。修法是在 `applyProps` 加 `innerHTML` 分支直接赋 `dom.innerHTML`。新增内置 SVG 宿主后务必在浏览器确认图形真的出现，而非仅 `node --check` 通过。
 17. **组合类组件要显式覆盖父类的 `flex-direction`**：`.nm-hero-showcase` 同时带 `.nm-tcard`，后者定义 `flex-direction:column`，v2 组件只写 `display:flex` 未重置方向，导致雷达球被纵向堆到文字上方、卡片被撑到 261px 且上半空白。凡「组件类 + `.nm-tcard`」组合且需要横向布局的，必须显式写 `flex-direction:row`（移动端媒体查询里的 `column` 仍可覆盖）。验收看实机截图的卡片高度与内容分布，不只看 CSS 声明。
 18. **`t(三元表达式)` 内的文案进不了 po**：`gen_po.py` 的 `PAT` 只匹配 `t('字面量')`，`t(cond ? 'A' : 'B')` 这种写法 A/B 都抓不到——ZH 字典即使翻译了，po/lmo 也无该 msgid，中文固件整句透英文（Hero 副标题、设置页 dirty pill、服务状态都中招）。`collect_t_call_args()` 按括号深度提取 `t()`/`_()` 实参内所有字符串字面量，并跳过紧跟 `===`/`!==` 的比较键（grade/state 枚举值非文案）。新增条件文案后跑 `python3 po/gen_po.py`，确认 `untranslated: 0` 且新 msgid 已进 po。另：状态判断别写 `grade === 'good'`，HEALTH 表 good 态的 grade 实为 `excellent`，写错会导致「网络正常」却显示「部分目标不可达」。
+19. **表格列对齐与 foster-parenting 双重陷阱**：`nm-app.js` 的自研 micro runtime 在 `<table>` 上下文里踩两个坑，均会让「表头与数据对不上」。① **表头数值列没右对齐**：`td.nm-num` 是 `text-align:right`，`th` 却默认左对齐，整列视觉错位约一个列宽。数值列 `<th>` 必须显式带 `nm-num` 类（`th(label, cls)` 第二参），并配套 `.nm-table thead th.nm-num { text-align:right }`。② **tbody 被 foster-parenting 到 table 外**：浏览器解析 `<table>` 时会自动把非法子节点外提，`diffChildren()` 的「从后往前按索引 `insertBefore` 顺序纠正」在表格上下文会把真正的 `<tbody>` 挤到 `<table>` 外，数据行脱离列宽约束全部挤到左侧，表现为「目标管理页无数据」（实际 `get_targets` 返回正常）。修法三管齐下：`diffChildren()` 对 `TABLE/THEAD/TBODY/TFOOT/TR` 父节点跳过顺序纠正（表格节点由 `mountInstance` 按序 append + 原地 patch 保证顺序）；`createDom()` 自动给 `.nm-table-box` 挂 `guardTableBox()`，`MutationObserver` 持续把游离的 `THEAD/TBODY/TFOOT/COLGROUP/CAPTION` 移回 `<table>`；`Fragment` 在异步重渲染中会丢子树，改用 `h('div', {style:{display:'contents'}}, ...)` 占位，Targets 表骨架常驻、loading/empty 放进 `<tbody>` 跨列行。注意 `guardTableBox` 必须定义在 runtime 模块作用域内由 `createDom` 统一调用，不可在视图模块里用 `ref: guardTableBox` 跨模块引用（`ReferenceError`）。验收以实机浏览器截图为准：目标管理 4 行、实时 4 行、国内/国外明细均需表头与数据逐列对齐。
 
 ---
 

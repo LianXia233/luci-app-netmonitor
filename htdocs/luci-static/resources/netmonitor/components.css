@@ -370,6 +370,8 @@ html[data-nm-perf="low"] .nm-tcard {
 	border-bottom: var(--nm-divider);
 	vertical-align: middle;
 }
+/* 数值列：表头与数据必须同向，否则整列视觉错位约一个列宽 */
+.nm-table thead th.nm-num { text-align: right; }
 .nm-table tbody tr:hover { background: var(--nm-ov-4); }   /* 不用阴影 */
 .nm-table tbody tr:last-child td { border-bottom: 0; }
 .nm-table td.nm-num { text-align: right; }
