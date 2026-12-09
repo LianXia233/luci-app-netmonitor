@@ -23,6 +23,7 @@
 - **设置页字段标签未翻译**：`Field` 组件的 `label` / `hint` 此前直接渲染数据字段的英文原文，不经 `t()`，即便 po 补齐仍透英文。渲染时统一包 `t()`；调用方已传译文时 LuCI 的 `_()` 查不到 msgid 会原样返回，二次包裹安全。
 - **v2 模块 ESM 导出不兼容 LuCI**：`nm-app.js` 末尾的 12 条 `export var xxx=__app.xxx;` 是 rollup 的 ESM 打包产物，而 LuCI 资源加载器用 `eval('(function(...){ 源码 })')` 执行模块，不认 ESM 语法，浏览器抛 `Unexpected token 'export'`、页面空白。改为等价的 `return Class.extend({__name__:'NetMonitor.nmApp', ...})`，与 `common.js` 等模块的导出契约一致。
 - **PC 宽屏 hero 卡片错位**：`Overview` 与 `History` 的 `nm-page-head` 少一个闭合 `)`，把 hero、KPI、筛选表单吞进标题行的 `justify-content:space-between` 容器——PC 下 hero 被顶到右侧、标题沉到左下，手机因 `flex-wrap` 才侥幸看着正常。用括号深度追踪定位错位的闭合点，标题行补 `)`、函数末尾减 `)` 成对修复。`node --check` 因整体括号数平衡而抓不到此类「闭合位置错位」，验收改为逐视图确认 `nm-page-head` 作用域不含内容节点。
+- **浅色主题全页面排版塌陷**：主题改造时把公共 token（间距 / 圆角 / 字体 / 动效 / 层级 / 控件尺寸 / 兼容别名）随整套深色变量一起塞进了 `@media (prefers-color-scheme: dark)`，浅色块只保留了颜色变量。系统为浅色时 `--nm-space-*` / `--nm-fs-*` / `--nm-gap` 等百分百引用失败，被吞进 `gap` / `padding` / `font-size`，所有视图的 KPI 数值与标签分家、元素重叠、卡片撑破。现把公共 token 抽到不受媒体查询影响的独立 `:root` 块，深色块只覆盖颜色；颜色类别名用 `var()` 引用主题 token，仍随系统自动切换。新增约定：公共度量 token 不得写进任一主题的媒体查询。
 
 ### 变更
 

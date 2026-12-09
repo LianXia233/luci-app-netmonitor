@@ -269,7 +269,7 @@ config target 'baidu'
 
 ### 四、多语言完整性
 12. **v2 数据字段文案漏收录**：`nm-app.js` 的部分 UI 文案是对象字段（`{ label: 'Enable monitoring' }`、`HEALTH.good.text`），不是 `t('...')` 直接调用。`po/gen_po.py` 只收 `t()`/`_()` 字面量时会把它们整体漏掉——即使 `ZH` 字典已翻译，po/lmo 里也无该 msgid，中文固件上直接透英文。现由 `DATA_FIELD_PAT` 收集 `label`/`title`/`hint`/`text` 字段值（正则排除 CSS 类名、数字范围、SVG 路径），渲染层（Field 组件）对字段值再包一层 `t()`。新增此类文案时务必同步 `ZH`，否则 CI 的 `untranslated` 检查会拦截。
-13. **主题跟随系统**：v2 的 `tokens.css` 以浅色毛玻璃为默认（白色半透明卡片 + `backdrop-filter`），`@media (prefers-color-scheme: dark)` 下切回深色，与 LuCI Vantage 主题自身的跟随逻辑一致。硬编码的 `rgba(255,255,255,x)` 叠加层统一改为 `--nm-ov-*` 变量，避免浅色主题下白色叠加消失。修改后浏览器需 `Ctrl+Shift+R` 强刷（资源 URL 带固定版本号 + ETag 缓存）。
+13. **主题跟随系统**：v2 的 `tokens.css` 以浅色毛玻璃为默认（白色半透明卡片 + `backdrop-filter`），`@media (prefers-color-scheme: dark)` 下切回深色，与 LuCI Vantage 主题自身的跟随逻辑一致。硬编码的 `rgba(255,255,255,x)` 叠加层统一改为 `--nm-ov-*` 变量，避免浅色主题下白色叠加消失。**公共 token 不得写进主题媒体查询**：间距 / 圆角 / 字体 / 动效 / 层级 / 控件尺寸 / 兼容别名属于两套主题共享的度量，必须放在不受 `prefers-color-scheme` 影响的 `:root` 块；只有颜色变量允许在浅色块与深色块分别覆盖。若把公共 token 塞进深色块，浅色模式下 `var(--nm-space-*)` / `--nm-fs-*` 全部解析失败，KPI 数值与标签分家、元素重叠、所有页面排版塌陷。颜色类别名用 `var(--nm-brand)` 等引用主题 token，仍随系统自动切换。修改后浏览器需 `Ctrl+Shift+R` 强刷（资源 URL 带固定版本号 + ETag 缓存）。
 14. **JSX 嵌套括号必须`(...)`配对验收**：`nm-app.js` 是 `h()` 手工嵌套的打包产物，`Overview` / `History` 曾因标题行 `nm-page-head` 少一个闭合 `)`，把后续 hero、KPI、筛选表单全部吞进标题行的 `display:flex; justify-content:space-between` 容器——PC 宽屏下 hero 被顶到右侧、标题沉到左下，手机端因 `flex-wrap` 才侥幸看着正常。`node --check` 只验证整体括号数量平衡，抓不到这种「闭合位置错位」：少一个 `)` 的同时函数末尾恰好多一个 `)`，语法照样通过。验收方法：用括号深度追踪（跳过字符串/模板字面量）确认每个视图 `nm-page-head` 的 `h(` 闭合点紧跟在 `nm-page-actions` 之后，且其作用域内不含 `nm-hero-showcase` / `nm-grid` / `nm-tcard` 等内容节点；修复须「标题行补一个 `)`、函数末尾减一个 `)`」成对进行，否则语法崩。
 
 ---
