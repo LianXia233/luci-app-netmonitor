@@ -1580,6 +1580,27 @@ function liveToasts() {
 	check('概览: 丢包率 KPI 不再重复拼接百分号',
 		/kpi\(t\('Packet loss'\),\s*percent\(overall\.loss\),\s*''\)/.test(appSrc) &&
 		!/kpi\(t\('Packet loss'\),\s*percent\(overall\.loss\),\s*'%'\)/.test(appSrc));
+	const chartSrc = stripComments(fs.readFileSync(path.join(NET, 'chart.js'), 'utf8'));
+	check('视觉: Vantage 原生皮肤映射主题变量并关闭玻璃效果',
+		/html\[data-vt-look-save\][\s\S]*?--nm-bg-surface:\s*var\(--v-surface/.test(compCss) &&
+		/html\[data-vt-look-save\] \.nm-root \.nm-btn-primary[\s\S]*?background:\s*var\(--v-accent-fill/.test(compCss) &&
+		/backdrop-filter:\s*none;/.test(compCss),
+		'Vantage 适配层缺失或仍使用旧玻璃卡片/青色主按钮');
+	check('视觉: 区域胶囊对齐 Vantage 色系且图表色板双源一致',
+		/\.nm-chip-region-cn[^}]*background:\s*var\(--accent-soft/.test(compCss) &&
+		(function () {
+			const pick = (src) => {
+				const m = src.match(/var PALETTE = \[([\s\S]*?)\];/);
+				return m ? m[1].match(/#[0-9a-fA-F]{6}/g) : null;
+			};
+			const a = pick(appSrc), c = pick(chartSrc);
+			return a && c && a.length === 8 && JSON.stringify(a) === JSON.stringify(c) &&
+				a.slice(0, 6).join(',').toLowerCase() === '#6f9c00,#2a78d6,#e0632f,#0f9fb0,#8b5cf6,#d55181';
+		})(),
+		'区域胶囊仍是旧青色或图表色板与 Vantage 不一致');
+	check('视觉: 移动端单操作页头按钮收为紧凑布局',
+		/\.nm-page-actions:has\(> \.nm-btn:only-child\)/.test(compCss),
+		'概览页头「立即刷新」仍会拉成整行白条');
 }
 
 /* ---- H. i18n：新增文案入模版与译文 ---- */

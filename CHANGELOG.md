@@ -19,6 +19,7 @@
 
 ### 新增
 
+- **Vantage 原生视觉对齐（r4）**：新增 `html[data-vt-look-save]` 作用域的皮肤适配层，将卡片、按钮、输入框、分段控件、弹层、提示条与图表 token 映射到 Vantage 原生 `--v-*` 变量（卡片 `#f8f9fa` + 1px 边框 + 8px 圆角、青柠填充主按钮、紧凑 KPI/Hero 字号、关闭毛玻璃与装饰光效）；移动端单操作页头按钮收为右侧紧凑布局，修正「全局设置」按钮对齐与区域胶囊旧青色硬编码；`nm-app.js` / `chart.js` 图表色板统一为 Vantage 8 色。`PKG_RELEASE` 升为 4，`ASSET_VERSION='1.7.0-r4'`。
 - **移动端 UI / 排版优化**：目标管理、区域明细、历史查询新增移动端卡片列表（默认目标配置卡片直接可见，支持勾选、启停标记与编辑/排序/删除）；桌面表格仅在存在卡片替代时于窄屏隐藏，避免空白卡片与内容丢失。移动端统一紧凑卡片内边距、单列表格降级、页头操作区通栏/网格布局、时间范围分段控件自适应、摘要条 2 列且末项通栏、设置页服务控制区改为 2×2 按钮网格、表单控件升 44px 且输入字号 16px、页面底部预留固定导航安全距离；移除 `.nm-chart-box` 固定 `min-height:220px`，迷你折线卡不再出现大块空白。
 - **主题背景跟随 LuCI**：`tokens.css` 用 `color-scheme` + 显式 `html[data-darkmode="true"]` 深色 token 覆盖跟随 Vantage 亮/暗切换，并用 `@media (prefers-color-scheme: dark)` 兜底（不使用会被构建期 csstidy 整块剥离的 `light-dark()` / 嵌套 `@supports`）；`.nm-root` 背景优先取主题 `--bg` / `--background-color`，再回退插件 token；毛玻璃高光/阴影/分隔线拆为可随主题切换的颜色变量。
 - **静态资源版本缓存戳**：`common.js` 注入 `style.css` / `tokens.css` / `base.css` / `components.css` 时统一追加 `?v=<ASSET_VERSION>-<LuCI resource_version>`，避免升级插件后浏览器继续使用旧 CSS；`PKG_RELEASE` 升为 3，`ASSET_VERSION='1.7.0-r3'`。
