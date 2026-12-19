@@ -556,7 +556,10 @@ jobs:
               continue
             fi
             echo "deleting stale release ${tag}"
-            gh release delete "$tag" --yes --cleanup-tag
+            gh release delete "$tag" --yes
+            # This job has no checkout, so `--cleanup-tag` would try to run
+            # `git` outside a repository. Delete the tag through the API.
+            gh api -X DELETE "repos/${GITHUB_REPOSITORY}/git/refs/tags/${tag}" || true
           done
           echo "remaining releases:"
           gh release list --limit 10
