@@ -33,6 +33,7 @@
 - **RTT 分位数越界**：直方图桶内期望次序统计在小样本且桶较宽时会把 P50 算到原始 min 以下、P95 算到 max 以上（实机出现 P50 166.67 < min 181.33、P50 58.33 > max 53.84）。`percentile()` 调用侧新增 `clampRange()`，`get_status` / `get_statistics` 将 P50/P95/P99 夹回原始 `[min, max]`，单样本时即精确等于该样本值。
 - **RTT 分位数小样本高估**：`percentile()` 改为 nearest-rank 与期望次序统计 `j/(c+1)` 桶内插值，并处理溢出桶上界（`cap==lo`）；`parseStats` 的 min 也做封顶过滤，避免少量样本下 P95/P99 虚高。
 - **成功率与状态分级误判**：环形采样行扩展为 6 列 `t lat ok errno sent recv`（兼容旧 4 列），`get_statistics` 按包级 `sent/recv` 计算丢包率与在线率；`statOf` 中当前轮临时失败不再一票否决整体等级，改按 `fail_warn` / `fail_critical` 分级，未达告警线时用历史平均等级封顶 `fair`；`get_status` 的 `overall.avg` 改为各目标累计均值（此前与 `current` 相同），`regions` 同步补 `current`；陈旧阈值放宽为 `max(300, interval*2+120)`；`readAgg` 增加 `cnt/okc` 并按桶加权。
+- **ICMP 地址族参数未强制**：`run_check_family` 仅在 `family=ipv6` 时切换 `ping6`，`family=ipv4` 与 `family=both` 的 IPv4 阶段都直接裸跑 `ping`；在双栈域名同时存在 A/AAAA 记录时 busybox ping 默认选择 IPv6，导致「强制 IPv4」目标与 `both` 的 IPv4 回退都被解析到 AAAA 并超时（实机 `www.baidu.com` 复现）。现在 `ipv4` 显式传 `-4`，`ipv6` 优先用 `ping6`、缺失时退回 `ping -6`；`auto` 保持系统默认解析顺序。
 - **守护进程稳定性与 RTT 精度**：导出 `LC_ALL=C` 防止 curl 浮点输出使用逗号小数点；TCP 探测 `curl` 增加 `-I`（HEAD），避免 GET 大响应体占满 `-m` 预算；`run_round` 检测系统时钟回拨（`last > now` 时重置 `last=0`），避免目标永久不再探测；`collect_results` 对 `ok/eno/sent/recv` 非法值做归一兜底。
 - **新增目标表单校验与文案**：字段统一为 Name / Address / Protocol / TCP port / Region / Address family / Interval / Timeout / Custom label / Remark / Enabled，校验口径与后端一致（`validTargetHost`、`intInRange`），补齐 12 条中文翻译（po 共 278 条、`untranslated: 0`）。
 - **v2 中文翻译补齐**：`po/gen_po.py` 原先只收集 `t('...')` / `_('...')` 字面量调用，`nm-app.js` 中以数据字段形式存在的 UI 文案（`{ label: 'Enable monitoring' }`、`HEALTH.good.text` 等 `label`/`title`/`hint`/`text` 字段）被整体漏收。结果是 ZH 字典虽已翻译，po/lmo 却无对应 msgid，中文固件上直接透出英文（如 "Network is healthy"、"Enable monitoring"）。新增 `DATA_FIELD_PAT` 收集这类字段值（正则排除 CSS 类名、数字范围、SVG 路径等非文案值），补齐 27 条此前未登记的中文译文，po 条目由 219 增至 257 条。
@@ -51,7 +52,7 @@
 
 ### 验证
 
-- CI 静态检查全绿：`untranslated: 0`（po 278 条）、后端错误文案无遗漏、ZH 无重复键、无核心词典冲突；守护进程 145 项、图标 406 项、前端护栏 313 项断言全部通过；全部 JS `node --check` 通过、ucode 语法检查通过。
+- CI 静态检查全绿：`untranslated: 0`（po 278 条）、后端错误文案无遗漏、ZH 无重复键、无核心词典冲突；守护进程 147 项、图标 406 项、前端护栏 313 项断言全部通过；全部 JS `node --check` 通过、ucode 语法检查通过。
 - 浏览器无头夹具（Chromium）在 PC 1280×900 与移动 390×844 视口各跑 26 项配置面板交互断言全部通过：形态 class、打开自动聚焦输入框、遮罩点击/`Esc` 不关闭、脏状态标识与二次确认（默认聚焦继续编辑、继续编辑保留输入、放弃关闭）、空表单校验、新增/编辑 UCI 事务与字段完整性、编辑增量选项与无改动跳过 `applyChanges`。截图确认 PC 为右侧抽屉、移动端为底部弹出面板。
 - 实机（ImmortalWrt SNAPSHOT / aarch64 Cortex-A53，LuCI Vantage 主题）通过 CI 构建的 apk 安装并验证：`luci.netmonitor` RPC 正常注册，守护进程单实例运行，4 个默认目标中 AliDNS/Cloudflare/GoogleDNS 采样正常，环形采样为 6 列 `t lat ok errno sent recv`，`get_status`/`get_statistics`/`get_history` 返回正常，分位数全部落在 `[min,max]`；无头浏览器实机页面运行 PC 右侧抽屉与移动端底部面板交互（自动聚焦、遮罩与 Esc 不关闭、未保存二次确认、新增目标走 UCI 事务保存并在应用后刷新表格）全部通过，主题冲突问题已在实机复现并修复。
 - 表格修复实机验证：目标管理 4 行、实时监控 4 行、国内/国外明细页均表头与数据逐列对齐；历史数据页因未启用持久化、6h 范围无数据，属预期状态。表格守卫 `MutationObserver` 引入后无回归。

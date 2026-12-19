@@ -255,6 +255,13 @@ run_round
 _args=$(cat "$STUB_DIR/ping.args" 2>/dev/null)
 assert_contains     "修复后: host 正确传给 ping" "223.5.5.5" "$_args"
 assert_not_contains "修复后: label 未被当作 -I 参数" "-I" "$_args"
+if printf '%s\n' "$_args" | grep -Fqx -- '-4'; then
+	PASS=$((PASS + 1))
+	printf '  ok    family=ipv4 的 ICMP 探测显式传 -4\n'
+else
+	FAIL=$((FAIL + 1))
+	printf '  FAIL  family=ipv4 的 ICMP 探测未传 -4（双栈域名可能被解析到 IPv6）\n'
+fi
 
 # 2b. 回归护栏：旧写法（空字段留空、产生连续 TAB）必须被判定为错位。
 #     这是本测试存在的理由——真实故障表现为 `ping -I DNS 223.5.5.5`，
@@ -660,6 +667,13 @@ run_check both1 "dual.example" icmp 0 3 both "" ""
 assert_eq "双栈: IPv4 成功即判定成功"      "1"      "$(cut -f2 < "$TMP_DIR/both1.res")"
 assert_eq "双栈: 延迟取自 IPv4"            "20.529" "$(cut -f1 < "$TMP_DIR/both1.res")"
 assert_eq "双栈: IPv4 成功时不再探测 IPv6" ""       "$(cat "$STUB_DIR/ping6.args" 2>/dev/null)"
+if printf '%s\n' "$(cat "$STUB_DIR/ping.args" 2>/dev/null)" | grep -Fqx -- '-4'; then
+	PASS=$((PASS + 1))
+	printf '  ok    双栈首轮 IPv4 探测显式传 -4\n'
+else
+	FAIL=$((FAIL + 1))
+	printf '  FAIL  双栈首轮 IPv4 探测未传 -4\n'
+fi
 
 # 场景 B：IPv4 失败、IPv6 成功 —— 回退到 IPv6 并成功
 cp "$S/timeout_busybox" "$STUB_DIR/ping.out"

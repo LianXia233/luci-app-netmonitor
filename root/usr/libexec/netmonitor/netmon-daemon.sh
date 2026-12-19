@@ -616,7 +616,7 @@ run_check_family() {
 	local out="$TMP_DIR/$id.out"
 	local res="$TMP_DIR/$id.res"
 	local cmd=ping
-	local deadline rc parsed lat ok eno sent recv cap
+	local fam_opt='' deadline rc parsed lat ok eno sent recv cap
 
 	# 临时目录已不在时静默跳过。
 	#
@@ -640,19 +640,27 @@ run_check_family() {
 
 	: > "$out"
 
+	# family=ipv4 必须显式传 -4：busybox ping 在双栈域名同时有 A/AAAA 记录时
+	# 默认走 IPv6，不传 -4 会让「强制 IPv4」目标被解析到 AAAA 再超时（实机
+	# www.baidu.com 就是这种形态）。ipv6 优先用系统 ping6 applet，缺失时退回
+	# ping -6；auto 保持系统默认解析顺序。
 	case "$family" in
-		ipv6) command -v ping6 >/dev/null 2>&1 && cmd=ping6 ;;
+		ipv4) fam_opt='-4' ;;
+		ipv6)
+			if command -v ping6 >/dev/null 2>&1; then cmd=ping6
+			else fam_opt='-6'; fi
+			;;
 	esac
 
 	deadline=$((timeout * G_COUNT + 2))
 
 	# 注意：参数通过 "$@" 传递，host 单独加引号，且已校验不以 '-' 开头
 	if [ -n "$iface" ]; then
-		"$cmd" -c "$G_COUNT" -W "$timeout" -w "$deadline" -I "$iface" "$host" > "$out" 2>&1
+		"$cmd" $fam_opt -c "$G_COUNT" -W "$timeout" -w "$deadline" -I "$iface" "$host" > "$out" 2>&1
 	elif [ -n "$source" ]; then
-		"$cmd" -c "$G_COUNT" -W "$timeout" -w "$deadline" -I "$source" "$host" > "$out" 2>&1
+		"$cmd" $fam_opt -c "$G_COUNT" -W "$timeout" -w "$deadline" -I "$source" "$host" > "$out" 2>&1
 	else
-		"$cmd" -c "$G_COUNT" -W "$timeout" -w "$deadline" "$host" > "$out" 2>&1
+		"$cmd" $fam_opt -c "$G_COUNT" -W "$timeout" -w "$deadline" "$host" > "$out" 2>&1
 	fi
 	rc=$?
 
