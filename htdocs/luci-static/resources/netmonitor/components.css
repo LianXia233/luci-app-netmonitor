@@ -509,16 +509,15 @@ html[data-nm-perf="low"] .nm-tcard {
 	padding: var(--nm-space-4) var(--nm-space-5);
 	border-top: var(--nm-divider);
 }
-/* 窄屏（≤768px）：底部面板 .is-sheet，顶部抓手条，仅上方圆角 */
+/* 窄屏（≤768px）：Dialog 底部面板，顶部抓手条，仅上方圆角 */
 @media (max-width: 768px) {
-	.nm-dlg, .nm-panel.is-sheet {
+	.nm-dlg {
 		top: auto; bottom: 0; left: 0; right: 0;
 		width: 100%; max-height: calc(100vh - 24px);
 		border-radius: var(--nm-radius-xl) var(--nm-radius-xl) 0 0;
 		transform: translateY(100%);
 	}
-	.nm-dlg-mask.is-on .nm-dlg,
-	.nm-dlg-mask.is-on .nm-panel.is-sheet { transform: translateY(0); }
+	.nm-dlg-mask.is-on .nm-dlg { transform: translateY(0); }
 	.nm-dlg::after {
 		content: ""; position: absolute; top: 6px; left: 50%; transform: translateX(-50%);
 		width: 36px; height: 4px; border-radius: var(--nm-radius-pill);
@@ -526,21 +525,89 @@ html[data-nm-perf="low"] .nm-tcard {
 	}
 }
 
-/* ================================================================ 6.10 抽屉 Panel */
+/* ================================================================ 6.10 响应式配置面板（Drawer / Bottom Sheet）
+ *
+ * PC（>768px）：.nm-panel.is-drawer 从右侧滑入的 Right Drawer；
+ * 移动端（≤768px）：.nm-panel.is-sheet 从底部升起的 Modal Bottom Sheet。
+ * 两种形态共用同一套 DOM / 关闭逻辑（遮罩不可关闭、显式关闭按钮、脏状态确认），
+ * 这里只负责视觉形态差异。 */
 .nm-panel {
 	position: fixed; top: 0; right: 0;
-	width: min(420px, 100vw); height: 100%;
+	width: min(460px, 100vw); height: 100%;
 	z-index: var(--nm-z-dlg);
 	display: flex; flex-direction: column;
 	background: var(--nm-bg-overlay);
 	border-left: var(--nm-border-hair) solid var(--nm-glass-border);
+	box-shadow: var(--nm-glass-shadow);
 	transform: translateX(100%);
 	transition: transform var(--nm-dur) var(--nm-ease-out);
+	outline: none;
 }
-.nm-dlg-mask.is-on .nm-panel { transform: translateX(0); }
-.nm-panel-head, .nm-panel-foot { padding: var(--nm-space-4) var(--nm-space-5); border-bottom: var(--nm-divider); }
-.nm-panel-foot { border-bottom: 0; border-top: var(--nm-divider); margin-top: auto; display: flex; gap: var(--nm-space-2); justify-content: flex-end; }
-.nm-panel-body { padding: var(--nm-space-5); overflow-y: auto; flex: 1 1 auto; }
+.nm-dlg-mask.is-on .nm-panel.is-drawer { transform: translateX(0); }
+.nm-panel-head {
+	display: flex; align-items: flex-start; justify-content: space-between;
+	gap: var(--nm-space-3);
+	padding: var(--nm-space-4) var(--nm-space-5);
+	border-bottom: var(--nm-divider);
+	flex: 0 0 auto;
+}
+.nm-panel-head-text { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.nm-panel-title { margin: 0; font-size: var(--nm-fs-md); font-weight: 600; line-height: 1.35; }
+.nm-panel-close { flex: 0 0 auto; font-size: 22px; line-height: 1; }
+.nm-panel-foot {
+	padding: var(--nm-space-4) var(--nm-space-5);
+	border-top: var(--nm-divider);
+	margin-top: auto; display: flex; gap: var(--nm-space-2); justify-content: flex-end;
+	flex: 0 0 auto;
+}
+.nm-panel-foot-inner { display: contents; }
+.nm-panel-body {
+	padding: var(--nm-space-5);
+	overflow-y: auto; flex: 1 1 auto;
+	overscroll-behavior: contain;
+	-webkit-overflow-scrolling: touch;
+}
+.nm-panel-body .nm-form-row { grid-template-columns: 132px minmax(0, 1fr); gap: var(--nm-space-3); }
+
+/* 开关行（配置面板启用状态） */
+.nm-switch-row { display: flex; align-items: center; gap: var(--nm-space-3); min-height: var(--nm-ctl-h-touch); }
+.nm-switch-label { font-size: var(--nm-fs-base); color: var(--nm-text-secondary); }
+
+/* 未保存修改的二次确认条（内嵌于面板顶部，两个明确按钮） */
+.nm-confirm-banner {
+	display: flex; flex-direction: column; gap: var(--nm-space-3);
+	padding: var(--nm-space-4);
+	margin-bottom: var(--nm-space-4);
+	background: rgba(255, 91, 91, .08);
+	border: var(--nm-border-hair) solid rgba(255, 91, 91, .35);
+	border-radius: var(--nm-radius-md);
+}
+.nm-confirm-text { display: flex; flex-direction: column; gap: 4px; font-size: var(--nm-fs-sm); color: var(--nm-text-secondary); }
+.nm-confirm-text strong { font-size: var(--nm-fs-base); color: var(--nm-text-primary); }
+
+@media (max-width: 768px) {
+	.nm-panel.is-sheet {
+		top: auto; bottom: 0; left: 0; right: 0;
+		width: 100%; height: auto;
+		max-height: min(88vh, calc(100vh - 24px));
+		border-left: 0;
+		border-top: var(--nm-border-hair) solid var(--nm-glass-border);
+		border-radius: var(--nm-radius-xl) var(--nm-radius-xl) 0 0;
+		transform: translateY(100%);
+		padding-bottom: env(safe-area-inset-bottom, 0px);
+	}
+	.nm-dlg-mask.is-on .nm-panel.is-sheet { transform: translateY(0); }
+	.nm-panel.is-sheet::before {
+		content: ""; position: absolute; top: 7px; left: 50%; transform: translateX(-50%);
+		width: 36px; height: 4px; border-radius: var(--nm-radius-pill);
+		background: var(--nm-ov-22);
+	}
+	.nm-panel.is-sheet .nm-panel-head { padding-top: calc(var(--nm-space-5) + 6px); }
+	.nm-panel-body .nm-form-row { grid-template-columns: minmax(0, 1fr); gap: var(--nm-space-2); }
+	.nm-panel-body { padding: var(--nm-space-4); }
+	.nm-panel-foot { padding: var(--nm-space-3) var(--nm-space-4); }
+	.nm-panel-foot .nm-btn { flex: 1 1 0; height: var(--nm-ctl-h-touch); }
+}
 
 /* ================================================================ 6.11 Toast */
 .nm-toast-host {

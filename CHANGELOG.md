@@ -17,8 +17,22 @@
 
 ## [Unreleased]
 
+### 新增
+
+- **响应式目标配置面板（Right Drawer / Modal Bottom Sheet）**：目标编辑弹窗重写为组件层 `ConfigPanel`。PC（>768px）为右侧抽屉，移动端（≤768px）为底部弹出面板（抓手条、安全区、最高 88vh），断点变化实时切换且两端交互逻辑一致。遮罩层与弹窗外部点击只阻止冒泡、**不关闭**；`Esc` 在捕获阶段拦截且**不关闭**；关闭只能由头部显式关闭按钮（`aria-label="Close"`）触发。面板存在未保存修改时显示未保存徽标并注册 `beforeunload`，点关闭先出现内嵌二次确认条（默认聚焦「继续编辑」，可选「放弃」），改回初始值自动收起；同时实现焦点圈养、打开自动聚焦首个输入控件、关闭归还焦点。
+- **目标写入统一 UCI 事务**：新增目标走 `api.addSection('netmonitor','target',values)` + `applyChanges()`；编辑走 `api.saveConfig(ops)`（`changed===0` 时跳过 `applyChanges`），移除与私有 `update_target` RPC（其自带 commit + reload）的混用。
+
 ### 修复
 
+- **v2 组件插槽全部空白（P0）**：micro runtime 的 `microH` 只把 children 存进 `vnode.children`，未同步到 `props.children`；而 `Field` / `Dialog` / `ConfirmDialog` / `ConfigPanel` 等函数组件均通过 `props.children` 渲染插槽，真实设备上表现为表单无输入框、弹窗与确认框无正文（静态单测不执行 micro runtime，未能发现）。现与 React/Preact 的 `h()` 对齐，将 children 写入 `props.children`，并新增运行时回归断言。
+- **设置保存与新增目标 TypeError（P0）**：`api.js` 的 `api` 对象漏挂 `saveConfig` / `addSection` / `applyChanges` / `revertConfig`（仅存在于 common 顶层），设置页保存/放弃与目标新增调用时抛 `TypeError` 被吞成「保存失败」。四个方法统一导出到 `api` 对象。
+- **配置面板打开后焦点落在关闭按钮**：自动聚焦使用逗号联合选择器，`querySelector` 按 DOM 顺序先命中头部的关闭按钮而非表单输入框；改为先查可编辑控件，无结果再回退按钮（Dialog 同步修复）。
+- **轮询与组件生命周期泄漏**：`usePoll` 在容器脱离文档时清理定时器并注销，增加在飞请求跳过（手动刷新可 `force`）；micro runtime 的 `unmountInstance` 递归执行 effect cleanup（节点替换/移除时）；`Dialog` 与设置页轮询在断连后自愈重连；修复设置页 `aria-invalid` 恒为 `false` 的缺陷。
+- **概览状态与按钮缺陷**：目标地址后的错误文案不再恒显示「Timeout」，改为 `errorText(last_error)`；页脚 Start 按钮 `disabled` 条件反转（原为运行中可点、停止不可点）修正为 `svcBusy || !!d.running`。
+- **RTT 分位数小样本高估**：`percentile()` 改为 nearest-rank 与期望次序统计 `j/(c+1)` 桶内插值，并处理溢出桶上界（`cap==lo`）；`parseStats` 的 min 也做封顶过滤，避免少量样本下 P95/P99 虚高。
+- **成功率与状态分级误判**：环形采样行扩展为 6 列 `t lat ok errno sent recv`（兼容旧 4 列），`get_statistics` 按包级 `sent/recv` 计算丢包率与在线率；`statOf` 中当前轮临时失败不再一票否决整体等级，改按 `fail_warn` / `fail_critical` 分级，未达告警线时用历史平均等级封顶 `fair`；`get_status` 的 `overall.avg` 改为各目标累计均值（此前与 `current` 相同），`regions` 同步补 `current`；陈旧阈值放宽为 `max(300, interval*2+120)`；`readAgg` 增加 `cnt/okc` 并按桶加权。
+- **守护进程稳定性与 RTT 精度**：导出 `LC_ALL=C` 防止 curl 浮点输出使用逗号小数点；TCP 探测 `curl` 增加 `-I`（HEAD），避免 GET 大响应体占满 `-m` 预算；`run_round` 检测系统时钟回拨（`last > now` 时重置 `last=0`），避免目标永久不再探测；`collect_results` 对 `ok/eno/sent/recv` 非法值做归一兜底。
+- **新增目标表单校验与文案**：字段统一为 Name / Address / Protocol / TCP port / Region / Address family / Interval / Timeout / Custom label / Remark / Enabled，校验口径与后端一致（`validTargetHost`、`intInRange`），补齐 12 条中文翻译（po 共 278 条、`untranslated: 0`）。
 - **v2 中文翻译补齐**：`po/gen_po.py` 原先只收集 `t('...')` / `_('...')` 字面量调用，`nm-app.js` 中以数据字段形式存在的 UI 文案（`{ label: 'Enable monitoring' }`、`HEALTH.good.text` 等 `label`/`title`/`hint`/`text` 字段）被整体漏收。结果是 ZH 字典虽已翻译，po/lmo 却无对应 msgid，中文固件上直接透出英文（如 "Network is healthy"、"Enable monitoring"）。新增 `DATA_FIELD_PAT` 收集这类字段值（正则排除 CSS 类名、数字范围、SVG 路径等非文案值），补齐 27 条此前未登记的中文译文，po 条目由 219 增至 257 条。
 - **设置页字段标签未翻译**：`Field` 组件的 `label` / `hint` 此前直接渲染数据字段的英文原文，不经 `t()`，即便 po 补齐仍透英文。渲染时统一包 `t()`；调用方已传译文时 LuCI 的 `_()` 查不到 msgid 会原样返回，二次包裹安全。
 - **v2 模块 ESM 导出不兼容 LuCI**：`nm-app.js` 末尾的 12 条 `export var xxx=__app.xxx;` 是 rollup 的 ESM 打包产物，而 LuCI 资源加载器用 `eval('(function(...){ 源码 })')` 执行模块，不认 ESM 语法，浏览器抛 `Unexpected token 'export'`、页面空白。改为等价的 `return Class.extend({__name__:'NetMonitor.nmApp', ...})`，与 `common.js` 等模块的导出契约一致。
@@ -30,11 +44,13 @@
 
 ### 变更
 
+- **配置面板样式体系**：`components.css` 新增 `.nm-panel.is-drawer` / `.nm-panel.is-sheet` 形态与头/体/底部布局、移动端底部安全区与抓手条、`.nm-switch-row` / `.nm-switch-label`、`.nm-confirm-banner` 未保存确认条；面板内表单列宽收窄至 132px，移动端改单列、底部按钮 44px 触控高度；窄屏媒体查询只保留 `.nm-dlg`。
 - **主题跟随系统，默认白色毛玻璃**：`tokens.css` 以浅色变量为默认（背景 `#EEF2F8`、玻璃 `rgba(255,255,255,0.72)`、深色文字 `#0F172A`、青色品牌 `#0891B2`），`@media (prefers-color-scheme: dark)` 下回退深色，与 LuCI Vantage 主题自身的系统跟随逻辑一致。`base.css` / `components.css` 中 22 处硬编码 `rgba(255,255,255,x)` 叠加层改为 `--nm-ov-*` 主题变量，保证浅色主题下层次不消失；保留既有 `@supports (backdrop-filter)` 三态降级机制。
 
 ### 验证
 
-- CI 静态检查全绿：`untranslated: 0`、后端错误文案无遗漏、ZH 无重复键、无核心词典冲突；守护进程 139 项、图标 406 项、前端护栏 298 项断言全部通过；全部 JS `node --check` 通过。
+- CI 静态检查全绿：`untranslated: 0`（po 278 条）、后端错误文案无遗漏、ZH 无重复键、无核心词典冲突；守护进程 145 项、图标 406 项、前端护栏 310 项断言全部通过；全部 JS `node --check` 通过、ucode 语法检查通过。
+- 浏览器无头夹具（Chromium）在 PC 1280×900 与移动 390×844 视口各跑 26 项配置面板交互断言全部通过：形态 class、打开自动聚焦输入框、遮罩点击/`Esc` 不关闭、脏状态标识与二次确认（默认聚焦继续编辑、继续编辑保留输入、放弃关闭）、空表单校验、新增/编辑 UCI 事务与字段完整性、编辑增量选项与无改动跳过 `applyChanges`。截图确认 PC 为右侧抽屉、移动端为底部弹出面板。
 - 实机（ImmortalWrt SNAPSHOT / aarch64_cortex-a53）浏览器强刷后页面完整渲染，7 标签齐全，概览健康态与目标数据正常，白色毛玻璃生效。
 - 表格修复实机验证：目标管理 4 行、实时监控 4 行、国内/国外明细页均表头与数据逐列对齐；历史数据页因未启用持久化、6h 范围无数据，属预期状态。表格守卫 `MutationObserver` 引入后无回归。
 
