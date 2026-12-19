@@ -28,7 +28,7 @@
 
 ### 修复
 
-- **默认目标 Baidu 双栈回退修复（r5）**：`www.baidu.com` 同时有 AAAA/A 记录，在「有 IPv6 地址但外网 IPv6 不通」的路由器上，BusyBox ping 的 `family=auto` 会按系统顺序解析到 AAAA 并持续 100% 丢包，而 IPv4 正常（实机复现：默认 `ping` 100% 丢包，`ping -4` 约 20ms 成功）。出厂配置与 `uci-defaults` 中 Baidu 目标改为 `both`（优先 IPv4，失败回退 IPv6）；升级时仅在 Baidu 仍是出厂 host 且 `family=auto` 时自动迁移为 `both`，不覆盖用户其他配置。`PKG_RELEASE` 升为 5，`ASSET_VERSION='1.7.0-r5'`。
+- **默认目标 Baidu 双栈回退修复（r6）**：`www.baidu.com` 同时有 AAAA/A 记录，在「有 IPv6 地址但外网 IPv6 不通」的路由器上，BusyBox ping 的 `family=auto` 会按系统顺序解析到 AAAA 并持续 100% 丢包，而 IPv4 正常（实机复现：默认 `ping` 100% 丢包，`ping -4` 约 20ms 成功）。出厂配置与 `uci-defaults` 中 Baidu 目标改为 `both`（优先 IPv4，失败回退 IPv6）；升级时仅在 Baidu 仍是出厂 host 且 `family=auto` 时自动迁移为 `both`，并在迁移提交后重新加载守护进程（包 postinst 的 restart 早于 uci-defaults 执行，否则旧进程仍持有 `auto`），不覆盖用户其他配置。`PKG_RELEASE` 升为 6，`ASSET_VERSION='1.7.0-r6'`。
 
 - **实机主题压缩兼容与移动端分段控件（r3）**：构建期 `csstidy` 会剥离 `@supports (color: light-dark())` / `@supports not` 整块，安装后的 `tokens.css` 只剩 `color-scheme` 规则，实机切换深色后背景变黑但卡片与文字仍是浅色 token；改为显式 `html[data-darkmode="true"] .nm-root...` 深色变量覆盖 + `@media (prefers-color-scheme: dark)` 对无 `data-darkmode` 主题兜底，并在单测中禁止 `@supports` / `light-dark()` 回归。同时修复图表页 7 档时间范围分段控件在 390px 宽屏内部横向溢出 17px 的问题（移动端 `.nm-seg-item` 等分、`min-width:0`、收紧左右内边距）。
 - **移动端目标/历史/区域内容空白**：原 `.nm-table-box` 在 `≤768px` 全局 `display:none`，而目标管理、区域明细、历史明细只在桌面表格渲染数据，移动端只剩空卡片。现为三个视图补齐移动端卡片列表，并只隐藏带 `.nm-table-desktop` 的表格及其外层卡片容器。

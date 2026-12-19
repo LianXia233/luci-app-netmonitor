@@ -1606,8 +1606,8 @@ function liveToasts() {
 	check('默认目标: Baidu 使用 both 双栈回退，避免 IPv6 不可达时 auto 走 AAAA 100% 丢包',
 		/config target 'baidu'[\s\S]*?option family 'both'/.test(netmonCfg) &&
 		/baidu\.family='both'/.test(uciDef) &&
-		/baidu\.host[\s\S]*?www\.baidu\.com[\s\S]*?baidu\.family[\s\S]*?'auto'[\s\S]*?baidu\.family='both'/.test(uciDef),
-		'Baidu 默认仍为 auto，双栈域名在 IPv6 不通的路由器上会 100% 丢包');
+		/baidu\.host[\s\S]*?www\.baidu\.com[\s\S]*?baidu\.family[\s\S]*?auto[\s\S]*?baidu\.family='both'[\s\S]*?netmonitor reload/.test(uciDef),
+		'Baidu 默认仍为 auto、或迁移后未重载守护进程，IPv6 不通时会继续 100% 丢包');
 }
 
 /* ---- H. i18n：新增文案入模版与译文 ---- */

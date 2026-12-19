@@ -25,6 +25,9 @@ if [ "$(uci -q get "$NM_CFG.baidu.host" 2>/dev/null)" = "www.baidu.com" ] && \
    [ "$(uci -q get "$NM_CFG.baidu.family" 2>/dev/null)" = "auto" ]; then
 	uci -q set "$NM_CFG.baidu.family='both'"
 	uci -q commit "$NM_CFG"
+	# 包 postinst 的 restart 早于本脚本执行，若不重新加载，运行中的守护进程
+	# 仍持有迁移前的 family=auto 配置（实机复现）。
+	/etc/init.d/netmonitor reload >/dev/null 2>&1 || true
 fi
 
 # 已有配置则跳过默认值写入（不 exit，后续的服务启动仍需执行）
