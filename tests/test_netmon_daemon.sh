@@ -279,6 +279,32 @@ else
 fi
 
 echo
+echo "== 2c. 系统时钟回拨保护 =="
+
+# 状态文件里的 last 落在未来（NTP 向后校准）时，last + interval > now 会永远
+# 成立，该目标从此不再被探测；run_round 必须把未来时间戳视同未检测并立即补采。
+printf '%s\n' \
+"alidns	AliDNS	223.5.5.5	cn	icmp	3	0	ipv4	-	-	DNS	-" \
+> "$RUN_DIR/targets.tsv"
+printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' \
+	"9999999999" "9999999999" "12.500" "1" "0" "0" "1" "9999999999" "5" \
+	> "$STATE_DIR/alidns"
+cp "$S/ok_busybox" "$STUB_DIR/ping.out"
+printf '%s\n' "0" > "$STUB_DIR/ping.rc"
+: > "$STUB_DIR/ping.args"
+run_round
+_args_clk=$(cat "$STUB_DIR/ping.args" 2>/dev/null)
+assert_contains "时钟回拨: 未来时间戳的目标仍被探测" "223.5.5.5" "$_args_clk"
+_newlast=$(cut -f1 < "$STATE_DIR/alidns" 2>/dev/null)
+if [ -n "$_newlast" ] && [ "$_newlast" -lt 9999999999 ]; then
+	PASS=$((PASS + 1))
+	printf '  ok    时钟回拨: last 已重置为本轮时间\n'
+else
+	FAIL=$((FAIL + 1))
+	printf '  FAIL  时钟回拨: last 未被重置 (%s)\n' "$_newlast"
+fi
+
+echo
 echo "== 3. 分段直方图：分桶与段固化 =="
 
 CHUNK=3   # 段容量改小，便于在测试中触发段固化（生产值为 60）
@@ -585,6 +611,13 @@ else
 	printf '  FAIL  --noproxy 的值是独立参数 *\n'
 	printf '        实际参数=[%s]\n' "$(printf '%s' "$_args" | tr '\n' ' ')"
 fi
+if printf '%s\n' "$_args" | grep -Fqx -- '-I'; then
+	PASS=$((PASS + 1))
+	printf '  ok    curl 使用 -I（HEAD）避免下载整个响应体\n'
+else
+	FAIL=$((FAIL + 1))
+	printf '  FAIL  curl 未使用 -I（HEAD），GET 响应体可能占满 -m 预算\n'
+fi
 if printf '%s\n' "$_args" | grep -Fqx -- '%{time_connect} %{time_namelookup}'; then
 	PASS=$((PASS + 1))
 	printf '  ok    curl 同时输出 time_connect 与 time_namelookup\n'
@@ -682,6 +715,10 @@ assert_eq "状态文件字段数"          "9"      "$(awk -F'\t' '{print NF}' "
 assert_eq "状态文件记录了本次延迟"  "12.500" "$(cut -f3 < "$STATE_DIR/at1")"
 assert_eq "心跳文件无 .tmp 残留"   "0"      "$([ -f "$RUN_DIR/tick.tmp" ] && echo 1 || echo 0)"
 assert_eq "心跳文件已写入"          "1700000000" "$(cat "$RUN_DIR/tick")"
+_ringrow=$(tail -n 1 "$RING_DIR/at1.tsv" 2>/dev/null)
+assert_eq "环形采样行: 6 列（含 sent/recv）" "6" "$(printf '%s' "$_ringrow" | awk -F'\t' '{print NF}')"
+assert_eq "环形采样行: sent"                  "1" "$(printf '%s' "$_ringrow" | cut -f5)"
+assert_eq "环形采样行: recv"                  "1" "$(printf '%s' "$_ringrow" | cut -f6)"
 
 echo
 echo "== 11. 环形缓冲裁剪（软阈值）=="
