@@ -20,13 +20,14 @@
 ### 新增
 
 - **移动端 UI / 排版优化**：目标管理、区域明细、历史查询新增移动端卡片列表（默认目标配置卡片直接可见，支持勾选、启停标记与编辑/排序/删除）；桌面表格仅在存在卡片替代时于窄屏隐藏，避免空白卡片与内容丢失。移动端统一紧凑卡片内边距、单列表格降级、页头操作区通栏/网格布局、时间范围分段控件自适应、摘要条 2 列且末项通栏、设置页服务控制区改为 2×2 按钮网格、表单控件升 44px 且输入字号 16px、页面底部预留固定导航安全距离；移除 `.nm-chart-box` 固定 `min-height:220px`，迷你折线卡不再出现大块空白。
-- **主题背景跟随 LuCI**：`tokens.css` 用 `color-scheme` + `light-dark()` 跟随 `html[data-darkmode]`（Vantage 亮/暗切换）并保留 `@supports not` 系统偏好兜底；`.nm-root` 背景优先取主题 `--bg` / `--background-color`，再回退插件 token；毛玻璃高光/阴影/分隔线拆为可随主题切换的颜色变量。
-- **静态资源版本缓存戳**：`common.js` 注入 `style.css` / `tokens.css` / `base.css` / `components.css` 时统一追加 `?v=<ASSET_VERSION>-<LuCI resource_version>`，避免升级插件后浏览器继续使用旧 CSS；`PKG_RELEASE` 升为 2，`ASSET_VERSION='1.7.0-r2'`。
+- **主题背景跟随 LuCI**：`tokens.css` 用 `color-scheme` + 显式 `html[data-darkmode="true"]` 深色 token 覆盖跟随 Vantage 亮/暗切换，并用 `@media (prefers-color-scheme: dark)` 兜底（不使用会被构建期 csstidy 整块剥离的 `light-dark()` / 嵌套 `@supports`）；`.nm-root` 背景优先取主题 `--bg` / `--background-color`，再回退插件 token；毛玻璃高光/阴影/分隔线拆为可随主题切换的颜色变量。
+- **静态资源版本缓存戳**：`common.js` 注入 `style.css` / `tokens.css` / `base.css` / `components.css` 时统一追加 `?v=<ASSET_VERSION>-<LuCI resource_version>`，避免升级插件后浏览器继续使用旧 CSS；`PKG_RELEASE` 升为 3，`ASSET_VERSION='1.7.0-r3'`。
 - **响应式目标配置面板（Right Drawer / Modal Bottom Sheet）**：目标编辑弹窗重写为组件层 `ConfigPanel`。PC（>768px）为右侧抽屉，移动端（≤768px）为底部弹出面板（抓手条、安全区、最高 88vh），断点变化实时切换且两端交互逻辑一致。遮罩层与弹窗外部点击只阻止冒泡、**不关闭**；`Esc` 在捕获阶段拦截且**不关闭**；关闭只能由头部显式关闭按钮（`aria-label="Close"`）触发。面板存在未保存修改时显示未保存徽标并注册 `beforeunload`，点关闭先出现内嵌二次确认条（默认聚焦「继续编辑」，可选「放弃」），改回初始值自动收起；同时实现焦点圈养、打开自动聚焦首个输入控件、关闭归还焦点。
 - **目标写入统一 UCI 事务**：新增目标走 `api.addSection('netmonitor','target',values)` + `applyChanges()`；编辑走 `api.saveConfig(ops)`（`changed===0` 时跳过 `applyChanges`），移除与私有 `update_target` RPC（其自带 commit + reload）的混用。
 
 ### 修复
 
+- **实机主题压缩兼容与移动端分段控件（r3）**：构建期 `csstidy` 会剥离 `@supports (color: light-dark())` / `@supports not` 整块，安装后的 `tokens.css` 只剩 `color-scheme` 规则，实机切换深色后背景变黑但卡片与文字仍是浅色 token；改为显式 `html[data-darkmode="true"] .nm-root...` 深色变量覆盖 + `@media (prefers-color-scheme: dark)` 对无 `data-darkmode` 主题兜底，并在单测中禁止 `@supports` / `light-dark()` 回归。同时修复图表页 7 档时间范围分段控件在 390px 宽屏内部横向溢出 17px 的问题（移动端 `.nm-seg-item` 等分、`min-width:0`、收紧左右内边距）。
 - **移动端目标/历史/区域内容空白**：原 `.nm-table-box` 在 `≤768px` 全局 `display:none`，而目标管理、区域明细、历史明细只在桌面表格渲染数据，移动端只剩空卡片。现为三个视图补齐移动端卡片列表，并只隐藏带 `.nm-table-desktop` 的表格及其外层卡片容器。
 - **区域曲线无数据**：`Regions` 以 `apiGetStatus(false)` 轮询，响应不含 `spark`，`RegionCurve` 永远空白；改为 `apiGetStatus(true)`。
 - **移动端布局被旧样式覆盖**：旧 `style.css` 在 `≤640px` 用 `!important` 强制 `.nm-grid-wide` 两列，且构建工具重排媒体查询后 `base.css` 的 `≤1100px` 规则覆盖了 `≤768px` 单列规则，导致目标卡被压成两列、图表三卡变两列；现改用不重叠媒体查询（`min-width:769px`）并在移动端块以 `.nm-root` 作用域显式单列。同步修复概览丢包率 KPI 重复拼接 `%`（显示 `25.5%%`）的问题。
@@ -58,7 +59,7 @@
 
 ### 验证
 
-- CI 静态检查全绿：`untranslated: 0`（po 278 条）、后端错误文案无遗漏、ZH 无重复键、无核心词典冲突；守护进程 147 项、图标 406 项、前端护栏 321 项断言全部通过；全部 JS `node --check` 通过、ucode 语法检查通过。
+- CI 静态检查全绿：`untranslated: 0`（po 278 条）、后端错误文案无遗漏、ZH 无重复键、无核心词典冲突；守护进程 147 项、图标 406 项、前端护栏 322 项断言全部通过；全部 JS `node --check` 通过、ucode 语法检查通过。
 - 浏览器无头夹具（Chromium）在 PC 1280×900 与移动 390×844 视口各跑 26 项配置面板交互断言全部通过：形态 class、打开自动聚焦输入框、遮罩点击/`Esc` 不关闭、脏状态标识与二次确认（默认聚焦继续编辑、继续编辑保留输入、放弃关闭）、空表单校验、新增/编辑 UCI 事务与字段完整性、编辑增量选项与无改动跳过 `applyChanges`。截图确认 PC 为右侧抽屉、移动端为底部弹出面板。
 - 实机（ImmortalWrt SNAPSHOT / aarch64 Cortex-A53，LuCI Vantage 主题）通过 CI 构建的 apk 安装并验证：`luci.netmonitor` RPC 正常注册，守护进程单实例运行，4 个默认目标中 AliDNS/Cloudflare/GoogleDNS 采样正常，环形采样为 6 列 `t lat ok errno sent recv`，`get_status`/`get_statistics`/`get_history` 返回正常，分位数全部落在 `[min,max]`；无头浏览器实机页面运行 PC 右侧抽屉与移动端底部面板交互（自动聚焦、遮罩与 Esc 不关闭、未保存二次确认、新增目标走 UCI 事务保存并在应用后刷新表格）全部通过，主题冲突问题已在实机复现并修复。
 - 表格修复实机验证：目标管理 4 行、实时监控 4 行、国内/国外明细页均表头与数据逐列对齐；历史数据页因未启用持久化、6h 范围无数据，属预期状态。表格守卫 `MutationObserver` 引入后无回归。

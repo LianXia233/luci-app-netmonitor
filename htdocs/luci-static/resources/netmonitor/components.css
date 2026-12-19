@@ -820,6 +820,12 @@ html[data-nm-perf="low"] .nm-tcard {
 		flex: 1 1 0; min-width: 0; padding-left: 4px; padding-right: 4px;
 		min-height: var(--nm-ctl-h-touch);
 	}
+	/* 卡片内的分段控件（图表 7 档时间范围 / 区域 6 档）在窄屏等分收缩，禁止内部横向溢出 */
+	.nm-root .nm-seg { max-width: 100%; }
+	.nm-root .nm-seg .nm-seg-item {
+		flex: 1 1 0; min-width: 0; padding-left: 4px; padding-right: 4px;
+		white-space: nowrap;
+	}
 
 	/* 栅格：旧 style.css 在 <=640 用 !important 强制两列，这里显式还原单列 */
 	.nm-root .nm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 10px !important; }

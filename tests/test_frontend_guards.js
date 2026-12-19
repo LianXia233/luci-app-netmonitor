@@ -1549,12 +1549,16 @@ function liveToasts() {
 		/'v=' \+ encodeURIComponent\(ver\)/.test(commonSrc) &&
 		/L\.env\.resource_version/.test(commonSrc),
 		'CSS 注入缺少版本查询串，升级后浏览器会继续使用旧样式缓存');
-	check('主题: tokens.css 通过 color-scheme + light-dark 跟随 html[data-darkmode] 与系统偏好',
+	check('主题: tokens.css 用显式 data-darkmode 深色 token 覆盖（兼容 csstidy 压缩）并带系统偏好兜底',
 		/html\[data-darkmode="true"\]\s*\{\s*color-scheme:\s*dark;/.test(tokensCss) &&
 		/html\[data-darkmode="false"\]\s*\{\s*color-scheme:\s*light;/.test(tokensCss) &&
-		/@supports \(color: light-dark\(#fff, #000\)\)/.test(tokensCss) &&
-		/@supports not \(color: light-dark\(#fff, #000\)\)/.test(tokensCss),
-		'主题变量没有响应 Vantage data-darkmode 显式切换');
+		/html\[data-darkmode="true"\] \.nm-root[\s\S]*?--nm-text-primary:\s*#E6EDF7;/.test(tokensCss) &&
+		/@media \(prefers-color-scheme: dark\)/.test(tokensCss) &&
+		!/@supports/.test(tokensCss) && !/light-dark\(/.test(tokensCss),
+		'主题变量没有响应 Vantage data-darkmode 显式切换，或用了会被 csstidy 剥离的 @supports/light-dark()');
+	check('移动端: 分段控件在卡片内等分收缩，禁止横向溢出',
+		/\.nm-root \.nm-seg \.nm-seg-item\s*\{[^}]*flex:\s*1 1 0;[^}]*min-width:\s*0;/.test(compCss),
+		'卡片内分段控件可能在窄屏横向溢出');
 	check('主题: 页面背景优先使用主题变量 --bg / --background-color，再回退插件 token',
 		/background-color:\s*var\(--bg,\s*var\(--background-color,\s*var\(--nm-bg-base\)\)\)/.test(baseCss) &&
 		/\.nm-root\s*\{[^}]*background-color/.test(baseCss));
