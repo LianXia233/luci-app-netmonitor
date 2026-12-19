@@ -540,10 +540,26 @@ html[data-nm-perf="low"] .nm-tcard {
 	border-left: var(--nm-border-hair) solid var(--nm-glass-border);
 	box-shadow: var(--nm-glass-shadow);
 	transform: translateX(100%);
-	transition: transform var(--nm-dur) var(--nm-ease-out);
+	opacity: 0;
+	transition: transform var(--nm-dur) var(--nm-ease-out), opacity var(--nm-dur) var(--nm-ease-out);
 	outline: none;
 }
-.nm-dlg-mask.is-on .nm-panel.is-drawer { transform: translateX(0); }
+/* 旧版 style.css 仍随 v2 视图一并加载（图标配色等仍依赖它），其中也有
+ * 一套 .nm-panel.is-drawer / .is-sheet 规则（opacity:0 只在 .is-open 时恢复，
+ * 宽度 520px、边框/圆角/位移方向也不同）。它的 (0,2,0) 特异性高于这里的
+ * .nm-panel，实机上会把配置面板压成 opacity:0 —— 遮罩变暗但抽屉完全不可见，
+ * 关闭按钮还被主题顶栏拦截，无法操作。因此在 v2 样式表里显式声明
+ * .nm-panel.is-drawer 并用 .nm-dlg-mask.is-on（0,3,0）恢复 opacity，确保
+ * 不依赖旧版 .is-open 类也能显示。 */
+.nm-panel.is-drawer {
+	top: 0; right: 0; bottom: auto; left: auto;
+	width: min(460px, 100vw); height: 100%;
+	border-left: var(--nm-border-hair) solid var(--nm-glass-border);
+	border-right: 0; border-radius: 0;
+	transform: translateX(100%);
+	opacity: 0;
+}
+.nm-dlg-mask.is-on .nm-panel.is-drawer { transform: translateX(0); opacity: 1; }
 .nm-panel-head {
 	display: flex; align-items: flex-start; justify-content: space-between;
 	gap: var(--nm-space-3);
@@ -557,7 +573,7 @@ html[data-nm-perf="low"] .nm-tcard {
 .nm-panel-foot {
 	padding: var(--nm-space-4) var(--nm-space-5);
 	border-top: var(--nm-divider);
-	margin-top: auto; display: flex; gap: var(--nm-space-2); justify-content: flex-end;
+	margin-top: auto; display: flex; flex-direction: row; align-items: center; gap: var(--nm-space-2); justify-content: flex-end;
 	flex: 0 0 auto;
 }
 .nm-panel-foot-inner { display: contents; }
@@ -594,9 +610,14 @@ html[data-nm-perf="low"] .nm-tcard {
 		border-top: var(--nm-border-hair) solid var(--nm-glass-border);
 		border-radius: var(--nm-radius-xl) var(--nm-radius-xl) 0 0;
 		transform: translateY(100%);
+		opacity: 0;
 		padding-bottom: env(safe-area-inset-bottom, 0px);
 	}
-	.nm-dlg-mask.is-on .nm-panel.is-sheet { transform: translateY(0); }
+	.nm-dlg-mask.is-on .nm-panel.is-sheet { transform: translateY(0); opacity: 1; }
+	/* 旧版 style.css 在窄屏把 .nm-panel-foot 设成 column-reverse，
+	 * 而 v2 的 .nm-panel-foot-inner 是 display:contents，方向会直接作用到
+	 * 按钮上导致两按钮竖排；这里显式保持横向并给足触控高度。 */
+	.nm-panel-foot { flex-direction: row; flex-wrap: nowrap; }
 	.nm-panel.is-sheet::before {
 		content: ""; position: absolute; top: 7px; left: 50%; transform: translateX(-50%);
 		width: 36px; height: 4px; border-radius: var(--nm-radius-pill);

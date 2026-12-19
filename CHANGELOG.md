@@ -29,6 +29,8 @@
 - **配置面板打开后焦点落在关闭按钮**：自动聚焦使用逗号联合选择器，`querySelector` 按 DOM 顺序先命中头部的关闭按钮而非表单输入框；改为先查可编辑控件，无结果再回退按钮（Dialog 同步修复）。
 - **轮询与组件生命周期泄漏**：`usePoll` 在容器脱离文档时清理定时器并注销，增加在飞请求跳过（手动刷新可 `force`）；micro runtime 的 `unmountInstance` 递归执行 effect cleanup（节点替换/移除时）；`Dialog` 与设置页轮询在断连后自愈重连；修复设置页 `aria-invalid` 恒为 `false` 的缺陷。
 - **概览状态与按钮缺陷**：目标地址后的错误文案不再恒显示「Timeout」，改为 `errorText(last_error)`；页脚 Start 按钮 `disabled` 条件反转（原为运行中可点、停止不可点）修正为 `svcBusy || !!d.running`。
+- **实机主题下配置面板不可见 / 关闭按钮被顶栏拦截**：旧版 `style.css` 仍随 v2 视图加载，其中 `.nm-panel.is-drawer`（opacity 0，仅 `.is-open` 恢复，宽度 520px）特异性高于 v2 `.nm-panel`，实机上遮罩变暗但抽屉完全不可见；同时 `.nm-page-enter` 的 `animation-fill-mode: both` 让页面容器持续成为层叠上下文，把固定定位的面板（z-index 2100）锁在其内，反而被 LuCI Vantage 顶栏（z-index 200）盖住右上角关闭按钮。修复：`components.css` 显式覆盖 `.nm-panel.is-drawer` 并由 `.nm-dlg-mask.is-on .nm-panel.is-drawer/.is-sheet` 恢复 `opacity:1`、窄屏底部按钮栏保持横向；`base.css` 去掉页面淡入动画的 `both` 填充模式。
+- **RTT 分位数越界**：直方图桶内期望次序统计在小样本且桶较宽时会把 P50 算到原始 min 以下、P95 算到 max 以上（实机出现 P50 166.67 < min 181.33、P50 58.33 > max 53.84）。`percentile()` 调用侧新增 `clampRange()`，`get_status` / `get_statistics` 将 P50/P95/P99 夹回原始 `[min, max]`，单样本时即精确等于该样本值。
 - **RTT 分位数小样本高估**：`percentile()` 改为 nearest-rank 与期望次序统计 `j/(c+1)` 桶内插值，并处理溢出桶上界（`cap==lo`）；`parseStats` 的 min 也做封顶过滤，避免少量样本下 P95/P99 虚高。
 - **成功率与状态分级误判**：环形采样行扩展为 6 列 `t lat ok errno sent recv`（兼容旧 4 列），`get_statistics` 按包级 `sent/recv` 计算丢包率与在线率；`statOf` 中当前轮临时失败不再一票否决整体等级，改按 `fail_warn` / `fail_critical` 分级，未达告警线时用历史平均等级封顶 `fair`；`get_status` 的 `overall.avg` 改为各目标累计均值（此前与 `current` 相同），`regions` 同步补 `current`；陈旧阈值放宽为 `max(300, interval*2+120)`；`readAgg` 增加 `cnt/okc` 并按桶加权。
 - **守护进程稳定性与 RTT 精度**：导出 `LC_ALL=C` 防止 curl 浮点输出使用逗号小数点；TCP 探测 `curl` 增加 `-I`（HEAD），避免 GET 大响应体占满 `-m` 预算；`run_round` 检测系统时钟回拨（`last > now` 时重置 `last=0`），避免目标永久不再探测；`collect_results` 对 `ok/eno/sent/recv` 非法值做归一兜底。
@@ -49,9 +51,9 @@
 
 ### 验证
 
-- CI 静态检查全绿：`untranslated: 0`（po 278 条）、后端错误文案无遗漏、ZH 无重复键、无核心词典冲突；守护进程 145 项、图标 406 项、前端护栏 310 项断言全部通过；全部 JS `node --check` 通过、ucode 语法检查通过。
+- CI 静态检查全绿：`untranslated: 0`（po 278 条）、后端错误文案无遗漏、ZH 无重复键、无核心词典冲突；守护进程 145 项、图标 406 项、前端护栏 313 项断言全部通过；全部 JS `node --check` 通过、ucode 语法检查通过。
 - 浏览器无头夹具（Chromium）在 PC 1280×900 与移动 390×844 视口各跑 26 项配置面板交互断言全部通过：形态 class、打开自动聚焦输入框、遮罩点击/`Esc` 不关闭、脏状态标识与二次确认（默认聚焦继续编辑、继续编辑保留输入、放弃关闭）、空表单校验、新增/编辑 UCI 事务与字段完整性、编辑增量选项与无改动跳过 `applyChanges`。截图确认 PC 为右侧抽屉、移动端为底部弹出面板。
-- 实机（ImmortalWrt SNAPSHOT / aarch64_cortex-a53）浏览器强刷后页面完整渲染，7 标签齐全，概览健康态与目标数据正常，白色毛玻璃生效。
+- 实机（ImmortalWrt SNAPSHOT / aarch64 Cortex-A53，LuCI Vantage 主题）通过 CI 构建的 apk 安装并验证：`luci.netmonitor` RPC 正常注册，守护进程单实例运行，4 个默认目标中 AliDNS/Cloudflare/GoogleDNS 采样正常，环形采样为 6 列 `t lat ok errno sent recv`，`get_status`/`get_statistics`/`get_history` 返回正常，分位数全部落在 `[min,max]`；无头浏览器实机页面运行 PC 右侧抽屉与移动端底部面板交互（自动聚焦、遮罩与 Esc 不关闭、未保存二次确认、新增目标走 UCI 事务保存并在应用后刷新表格）全部通过，主题冲突问题已在实机复现并修复。
 - 表格修复实机验证：目标管理 4 行、实时监控 4 行、国内/国外明细页均表头与数据逐列对齐；历史数据页因未启用持久化、6h 范围无数据，属预期状态。表格守卫 `MutationObserver` 引入后无回归。
 
 ## [1.7.0] - 2026-12-09

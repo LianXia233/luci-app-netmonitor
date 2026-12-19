@@ -1455,6 +1455,35 @@ function liveToasts() {
 				/@media \(max-width:\s*768px\)[\s\S]{0,400}?\.nm-panel\.is-sheet/.test(cssV2);
 		})(),
 		'components.css 缺少配置面板响应式/关闭/确认样式');
+	check('CSS v2: 覆盖旧 style.css 的 .nm-panel.is-drawer（opacity / 宽度 / 位移）',
+		(function () {
+			const cssV2 = stripComments(fs.readFileSync(path.join(NET, 'components.css'), 'utf8'));
+			const drawer = cssV2.match(/\.nm-panel\.is-drawer\s*\{[^}]*\}/);
+			const open = cssV2.match(/\.nm-dlg-mask\.is-on\s+\.nm-panel\.is-drawer\s*\{[^}]*\}/);
+			const openSheet = cssV2.match(/\.nm-dlg-mask\.is-on\s+\.nm-panel\.is-sheet\s*\{[^}]*\}/);
+			return !!drawer && /opacity:\s*0/.test(drawer[0]) && /transform:\s*translateX\(100%\)/.test(drawer[0]) &&
+				!!open && /opacity:\s*1/.test(open[0]) && /translateX\(0\)/.test(open[0]) &&
+				!!openSheet && /opacity:\s*1/.test(openSheet[0]);
+		})(),
+		'旧 style.css 的 .nm-panel.is-drawer opacity:0 会压住 v2 面板（实机遮罩变暗但抽屉不可见）');
+	check('CSS: 页面入场动画不保留 fill-mode（避免层叠上下文压住主题顶栏下的关闭按钮）',
+		(function () {
+			const base = stripComments(fs.readFileSync(path.join(NET, 'base.css'), 'utf8'));
+			const m = base.match(/\.nm-page-enter\s*\{[^}]*\}/);
+			return !!m && !/\b(both|forwards)\b/.test(m[0]) && /animation:\s*nm-fade-in/.test(m[0]);
+		})(),
+		'.nm-page-enter 的 fill-mode:both 会持续创建层叠上下文，实机抽屉关闭按钮被主题顶栏遮挡');
+	check('后端: 分位数夹回原始 [min, max] 区间',
+		(function () {
+			const src = stripComments(fs.readFileSync(path.join(ROOT, 'root/usr/share/rpcd/ucode/luci.netmonitor'), 'utf8'));
+			return /function clampRange\(/.test(src) &&
+				/p50 = clampRange\(p50, st\.min, st\.max\)/.test(src) &&
+				/p95 = clampRange\(p95, st\.min, st\.max\)/.test(src) &&
+				/p99 = clampRange\(p99, st\.min, st\.max\)/.test(src) &&
+				/p50 = clampRange\(p50, mn, mx\)/.test(src) &&
+				/p95 = clampRange\(p95, mn, mx\)/.test(src);
+		})(),
+		'分位数桶内插值缺少 [min,max] 夹取，小样本会出现 P50 < min 或 P95 > max');
 
 	/* overview 的 v1 断言逐条对应 v2 实现：在飞请求 / 失败保留旧帧 /
 	 * 首屏加载占位 / 刷新指示 / 加载占位样式，语义一致，只是落在 nm-app 上。 */

@@ -244,9 +244,14 @@ html[data-nm-perf="low"] .nm-root { background-image: none; }
 }
 .nm-busy { animation: nm-busy 1.2s ease-in-out infinite; }
 
-/* 页面级淡入（仅首次加载） */
+/* 页面级淡入（仅首次加载）
+ * 注意不能写 fill-mode: both / forwards：动画结束后元素仍保留 opacity
+ * 动画属性，浏览器会持续把它当成层叠上下文，导致挂在 .nm-page 内部的
+ * fixed 弹窗 / 抽屉（z-index 2100）被锁死在该上下文里，反而被 LuCI 主题
+ * 顶栏（z-index 200）盖住——实机表现为面板已显示但右上角关闭按钮被
+ * 顶栏遮挡、抽屉点击不到。默认 fill-mode:none，动画结束即释放。 */
 @keyframes nm-fade-in { from { opacity: 0; } to { opacity: 1; } }
-.nm-page-enter { animation: nm-fade-in var(--nm-dur-slow) var(--nm-ease-out) both; }
+.nm-page-enter { animation: nm-fade-in var(--nm-dur-slow) var(--nm-ease-out); }
 
 /* 折线首次绘制（可选）：stroke-dashoffset */
 @keyframes nm-draw { from { stroke-dashoffset: 1200; } to { stroke-dashoffset: 0; } }

@@ -368,6 +368,16 @@ function histogramOf(values, cap) {
 	return h;
 }
 
+function clampRange(v, mn, mx) {
+	if (v == null)
+		return null;
+	if (mn != null && v < mn)
+		v = mn;
+	if (mx != null && v > mx)
+		v = mx;
+	return v;
+}
+
 function percentile(hist, total, p, cap) {
 	if (!(total > 0))
 		return null;
@@ -762,6 +772,14 @@ function statOf(id, cfg, cap) {
 	let p50 = percentile(st.hist, st.ok, 50, cap);
 	let p95 = percentile(st.hist, st.ok, 95, cap);
 	let p99 = percentile(st.hist, st.ok, 99, cap);
+	/* 直方图桶内插值只是小样本下的近似：两个样本落在同一宽桶时，
+	 * 期望次序统计可能把 P50 算到原始最小值以下（或把 P95 算到最大值
+	 * 以上），实机出现「P50 166.67 < min 181.33」这种自相矛盾的结果。
+	 * 已知原始 min/max 时把分位数夹回 [min, max]；单样本时即精确等于
+	 * 该样本，避免所有分位数都落成桶中点。 */
+	p50 = clampRange(p50, st.min, st.max);
+	p95 = clampRange(p95, st.min, st.max);
+	p99 = clampRange(p99, st.min, st.max);
 	let cur = s.last_latency;
 	/* 状态文件里的 last_latency 同样要过超时预算护栏：异常解析值若已经写进
 	 * 状态文件（旧版本遗留），不拦住会让「当前延迟」与等级瞬间失真。 */
@@ -1326,6 +1344,8 @@ const methods = {
 				let hist = histogramOf(lat, cap);
 				let p95 = percentile(hist, okc, 95, cap);
 				let p50 = percentile(hist, okc, 50, cap);
+				p50 = clampRange(p50, mn, mx);
+				p95 = clampRange(p95, mn, mx);
 				let loss = 0;
 				if (sent > 0)
 					loss = (sent - recv) * 100.0 / sent;
