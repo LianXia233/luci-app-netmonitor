@@ -141,11 +141,14 @@
 	--nm-glass-bg: rgba(255, 255, 255, 0.72);
 	--nm-glass-bg-blur: rgba(255, 255, 255, 0.52);
 	--nm-glass-border: rgba(255, 255, 255, 0.85);
-	--nm-glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.65), rgba(255, 255, 255, 0) 40%);
-	--nm-glass-shadow: 0 8px 24px rgba(15, 23, 42, 0.10);
+	--nm-glass-sheen-color: rgba(255, 255, 255, 0.65);
+	--nm-glass-shadow-color: rgba(15, 23, 42, 0.10);
+	--nm-divider-color: rgba(15, 23, 42, 0.08);
+	--nm-glass-sheen: linear-gradient(180deg, var(--nm-glass-sheen-color), rgba(255, 255, 255, 0) 40%);
+	--nm-glass-shadow: 0 8px 24px var(--nm-glass-shadow-color);
 	--nm-glass-blur: 14px;
 	--nm-mask: rgba(15, 23, 42, 0.32);
-	--nm-divider: 1px solid rgba(15, 23, 42, 0.08);
+	--nm-divider: 1px solid var(--nm-divider-color);
 	--nm-region-overseas: #7C3AED;
 	--nm-chip-excellent-bg: rgba(5, 150, 105, 0.12);
 	--nm-chip-excellent-bd: rgba(5, 150, 105, 0.30);
@@ -179,7 +182,89 @@
 	--nm-ov-22: rgba(15, 23, 42, 0.22);
 }
 
-/* 深色主题：系统偏好为深色时覆盖颜色（公共 token 不重复定义） */
+/* 主题模式：Vantage 等 LuCI 主题通过 html[data-darkmode] 显式切换亮暗，
+ * 未设置时回落到系统 prefers-color-scheme。light-dark() 按 color-scheme 取值，
+ * 老浏览器由下方 @supports not 内的媒体查询兜底。 */
+:root { color-scheme: light dark; }
+html[data-darkmode="true"] { color-scheme: dark; }
+html[data-darkmode="false"] { color-scheme: light; }
+
+@supports (color: light-dark(#fff, #000)) {
+:root,
+.nm-root,
+.nm-modal,
+.nm-dlg-host,
+.nm-toast-host,
+.nm-dlg,
+.nm-dlg-mask {
+	--nm-bg-base: light-dark(#EEF2F8, #0B1220);
+	--nm-bg-input: light-dark(#FFFFFF, #0E1726);
+	--nm-bg-surface: light-dark(#FFFFFF, #131C2E);
+	--nm-bg-raised: light-dark(#F8FAFC, #1B2740);
+	--nm-bg-overlay: light-dark(#FFFFFF, #1C2840);
+	--nm-text-primary: light-dark(#0F172A, #E6EDF7);
+	--nm-text-secondary: light-dark(#475569, #A8B5CC);
+	--nm-text-tertiary: light-dark(#64748B, #8493B0);
+	--nm-text-disabled: light-dark(#94A3B8, #4C5B75);
+	--nm-brand: light-dark(#0891B2, #22D3EE);
+	--nm-accent: light-dark(#4F46E5, #818CF8);
+	--nm-brand-strong: light-dark(#155E75, #0E7490);
+	--nm-state-excellent: light-dark(#059669, #2DD4A7);
+	--nm-state-good: light-dark(#16A34A, #4ADE80);
+	--nm-state-fair: light-dark(#D97706, #FBBF24);
+	--nm-state-poor: light-dark(#EA580C, #FB923C);
+	--nm-state-severe: light-dark(#DC2626, #F87171);
+	--nm-state-down: light-dark(#DC2626, #FF5B5B);
+	--nm-state-unknown: light-dark(#64748B, #94A3B8);
+	--nm-chart-1: light-dark(#0891B2, #4CC9F0);
+	--nm-chart-2: light-dark(#D97706, #FFB703);
+	--nm-chart-3: light-dark(#059669, #06D6A0);
+	--nm-chart-4: light-dark(#DB2777, #F15BB5);
+	--nm-chart-5: light-dark(#4F46E5, #7B8CFF);
+	--nm-chart-6: light-dark(#EA580C, #FF9F1C);
+	--nm-chart-7: light-dark(#9333EA, #C77DFF);
+	--nm-chart-8: light-dark(#64748B, #A0AEC0);
+	--nm-glass-bg: light-dark(rgba(255, 255, 255, 0.72), rgba(19, 28, 46, 0.82));
+	--nm-glass-bg-blur: light-dark(rgba(255, 255, 255, 0.52), rgba(19, 28, 46, 0.56));
+	--nm-glass-border: light-dark(rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.10));
+	--nm-glass-sheen-color: light-dark(rgba(255, 255, 255, 0.65), rgba(255, 255, 255, 0.07));
+	--nm-glass-shadow-color: light-dark(rgba(15, 23, 42, 0.10), rgba(0, 0, 0, 0.28));
+	--nm-mask: light-dark(rgba(15, 23, 42, 0.32), rgba(0, 0, 0, 0.42));
+	--nm-divider-color: light-dark(rgba(15, 23, 42, 0.08), rgba(255, 255, 255, 0.07));
+	--nm-region-overseas: light-dark(#7C3AED, #B39DDB);
+	--nm-chip-excellent-bg: light-dark(rgba(5, 150, 105, 0.12), rgba(45, 212, 167, 0.12));
+	--nm-chip-excellent-bd: light-dark(rgba(5, 150, 105, 0.30), rgba(45, 212, 167, 0.30));
+	--nm-chip-good-bg: light-dark(rgba(22, 163, 74, 0.12), rgba(74, 222, 128, 0.12));
+	--nm-chip-good-bd: light-dark(rgba(22, 163, 74, 0.30), rgba(74, 222, 128, 0.30));
+	--nm-chip-fair-bg: light-dark(rgba(217, 119, 6, 0.12), rgba(251, 191, 36, 0.12));
+	--nm-chip-fair-bd: light-dark(rgba(217, 119, 6, 0.30), rgba(251, 191, 36, 0.30));
+	--nm-chip-poor-bg: light-dark(rgba(234, 88, 12, 0.12), rgba(251, 146, 60, 0.12));
+	--nm-chip-poor-bd: light-dark(rgba(234, 88, 12, 0.30), rgba(251, 146, 60, 0.30));
+	--nm-chip-severe-bg: light-dark(rgba(220, 38, 38, 0.12), rgba(248, 113, 113, 0.12));
+	--nm-chip-severe-bd: light-dark(rgba(220, 38, 38, 0.30), rgba(248, 113, 113, 0.30));
+	--nm-chip-down-bg: light-dark(rgba(220, 38, 38, 0.12), rgba(255, 91, 91, 0.12));
+	--nm-chip-down-bd: light-dark(rgba(220, 38, 38, 0.30), rgba(255, 91, 91, 0.30));
+	--nm-chip-unknown-bg: light-dark(rgba(100, 116, 139, 0.12), rgba(148, 163, 184, 0.12));
+	--nm-chip-unknown-bd: light-dark(rgba(100, 116, 139, 0.30), rgba(148, 163, 184, 0.30));
+	--nm-ov-0: light-dark(rgba(15, 23, 42, 0), rgba(255, 255, 255, 0));
+	--nm-ov-2: light-dark(rgba(15, 23, 42, 0.020), rgba(255, 255, 255, 0.020));
+	--nm-ov-3: light-dark(rgba(15, 23, 42, 0.030), rgba(255, 255, 255, 0.030));
+	--nm-ov-4: light-dark(rgba(15, 23, 42, 0.040), rgba(255, 255, 255, 0.040));
+	--nm-ov-5: light-dark(rgba(15, 23, 42, 0.050), rgba(255, 255, 255, 0.050));
+	--nm-ov-6: light-dark(rgba(15, 23, 42, 0.060), rgba(255, 255, 255, 0.060));
+	--nm-ov-7: light-dark(rgba(15, 23, 42, 0.070), rgba(255, 255, 255, 0.070));
+	--nm-ov-8: light-dark(rgba(15, 23, 42, 0.080), rgba(255, 255, 255, 0.080));
+	--nm-ov-10: light-dark(rgba(15, 23, 42, 0.100), rgba(255, 255, 255, 0.100));
+	--nm-ov-12: light-dark(rgba(15, 23, 42, 0.120), rgba(255, 255, 255, 0.120));
+	--nm-ov-14: light-dark(rgba(15, 23, 42, 0.140), rgba(255, 255, 255, 0.140));
+	--nm-ov-16: light-dark(rgba(15, 23, 42, 0.160), rgba(255, 255, 255, 0.160));
+	--nm-ov-18: light-dark(rgba(15, 23, 42, 0.180), rgba(255, 255, 255, 0.180));
+	--nm-ov-22: light-dark(rgba(15, 23, 42, 0.220), rgba(255, 255, 255, 0.220));
+}
+}
+
+@supports not (color: light-dark(#fff, #000)) {
+/* 深色主题兜底：仅不支持 light-dark() 的浏览器按系统偏好切换颜色 */
 @media (prefers-color-scheme: dark) {
 :root,
 .nm-root,
@@ -275,5 +360,6 @@
 	--nm-ov-16: rgba(255, 255, 255, 0.16);
 	--nm-ov-18: rgba(255, 255, 255, 0.18);
 	--nm-ov-22: rgba(255, 255, 255, 0.22);
+}
 }
 }

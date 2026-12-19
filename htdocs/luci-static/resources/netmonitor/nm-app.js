@@ -1655,7 +1655,7 @@ function Overview(props) {
 		h('div', { class: 'nm-grid' },
 			kpi(t('Avg RTT'), latency(overall.avg), 'ms'),
 			kpi(t('Current RTT'), latency(overall.current), 'ms'),
-			kpi(t('Packet loss'), percent(overall.loss), '%'),
+			kpi(t('Packet loss'), percent(overall.loss), ''),
 			kpi(t('China') + ' ' + t('Avg RTT'), latency(d.regions && d.regions.cn && d.regions.cn.avg), 'ms'),
 			kpi(t('Overseas') + ' ' + t('Avg RTT'), latency(d.regions && d.regions.overseas && d.regions.overseas.avg), 'ms'),
 			kpi(t('Online targets'), String(overall.online || 0) + '/' + String(overall.total || 0), '')),
@@ -1840,7 +1840,7 @@ function Realtime(props) {
 		th(t('Streak'), 'nm-num'), th(t('Last check'), 'nm-num'), th(t('Status'))
 	);
 	var tableBlock = filtered.length ? h('div', { style: { display: 'contents' } },
-		h('div', { class: 'nm-table-box' },
+		h('div', { class: 'nm-table-box nm-table-desktop' },
 			h('table', { class: 'nm-table' },
 				h('thead', null, tableHead),
 				h('tbody', null, tableRows)
@@ -2145,7 +2145,7 @@ function Regions(props) {
 	var [metric, setMetric] = useState('rtt');
 	var [range, setRange] = useState('1h');
 	var [showOther, setShowOther] = useState(false);
-	var st = usePoll(apiGetStatus(false), 5, hostRef, true);
+	var st = usePoll(apiGetStatus(true), 5, hostRef, true);
 	var d = st.data;
 	var regions = (d && d.regions) || {};
 	var targets = (d && d.targets) || [];
@@ -2154,11 +2154,12 @@ function Regions(props) {
 	if (st.error && !d) return h('div', { class: 'nm-page', ref: hostRef },
 		h(EmptyState, { kind: 'error', message: t('Unable to load status'), cta: t('Retry'), onCta: st.refresh }));
 
-	/* 分区明细表：把表格构造拆成独立函数，避免深层嵌套括号 */
-	function detailTable(rk) {
-		var rows = targets.filter(function(tg) { return tg.region === rk; })
+	/* 分区明细：桌面表格 + 移动端卡片（同一份数据；移动端不隐藏内容） */
+	function detailRows(rk) {
+		return targets.filter(function(tg) { return tg.region === rk; })
 			.sort(function(a, b) { return (Number(b.avg) || 0) - (Number(a.avg) || 0); });
-		if (!rows.length) return h(EmptyState, { size: 'sm', message: t('No targets configured') });
+	}
+	function detailTable(rows, rk) {
 		var head = h('tr', null,
 			h('th', { scope: 'col' }, t('Target')), h('th', { scope: 'col', class: 'nm-num' }, t('Current')),
 			h('th', { scope: 'col', class: 'nm-num' }, t('Avg')), h('th', { scope: 'col', class: 'nm-num' }, t('P95') + '*'),
@@ -2175,18 +2176,34 @@ function Regions(props) {
 				h('td', { class: 'nm-num' }, percent(tg.success_rate, 0))
 			);
 		});
-		return h('div', { class: 'nm-table-box' },
+		return h('div', { class: 'nm-table-box nm-table-desktop' },
 			h('table', { class: 'nm-table' },
 				h('thead', null, head),
 				h('tbody', null, body)
 			)
 		);
 	}
+	function detailCards(rk, rows) {
+		return h('div', { class: 'nm-cards-mobile nm-region-cards' }, rows.map(function(tg) {
+			return h('button', { type: 'button', key: tg.id, class: 'nm-region-target',
+				onClick: function() { props.onDrill && props.onDrill(tg.id, rk); } },
+				h('div', { class: 'nm-region-target-head' },
+					h('strong', null, tg.name || tg.id),
+					h('span', { class: 'nm-region-avail' }, t('Availability') + ' ' + percent(tg.success_rate, 0))),
+				h('div', { class: 'nm-target-metrics' },
+					metricItem(t('Current'), tg.latency == null ? dash() : latency(tg.latency) + ' ms'),
+					metricItem(t('Avg'), tg.avg == null ? dash() : latency(tg.avg) + ' ms'),
+					metricItem(t('P95') + '*', tg.p95 == null ? dash() : latency(tg.p95) + ' ms'),
+					metricItem(t('Loss'), percent(tg.loss))));
+		}));
+	}
 
 	var detailSections = ['cn', 'overseas'].map(function(rk) {
+		var rows = detailRows(rk);
 		return h('section', { class: 'nm-tcard', key: rk },
 			h('div', { class: 'nm-card-title' }, regionText(rk) + ' · ' + t('Details')),
-			detailTable(rk)
+			!rows.length ? h(EmptyState, { size: 'sm', message: t('No targets configured') }) :
+				h('div', { style: { display: 'contents' } }, detailTable(rows, rk), detailCards(rk, rows))
 		);
 	});
 
@@ -2280,6 +2297,9 @@ function RegionCurve(props) {
 }
 
 function metric(label, value) {
+	return metricItem(label, value);
+}
+function metricItem(label, value) {
 	return h('div', { class: 'nm-metric' }, h('span', null, label), h('b', null, value));
 }
 function dash() { return h('span', { class: 'nm-dash' }, '—'); }
@@ -2426,8 +2446,8 @@ function History(props) {
 				summary(t('Availability'), percent(avgOf('success_rate'), 0))),
 
 			/* 统计明细表 */
-			h('section', { class: 'nm-tcard' },
-				h('div', { class: 'nm-table-box' },
+			h('section', { class: 'nm-tcard nm-history-table-card' },
+				h('div', { class: 'nm-table-box nm-table-desktop' },
 					h('table', { class: 'nm-table' },
 						h('thead', null, h('tr', null,
 							h('th', { scope: 'col' }, t('Target')), h('th', { scope: 'col' }, t('Region')),
@@ -2452,6 +2472,21 @@ function History(props) {
 								h('td', { class: 'nm-num' }, percent(r.loss)),
 								h('td', { class: 'nm-num' }, percent(r.success_rate, 0)));
 						})))),
+				h('div', { class: 'nm-cards-mobile nm-history-cards' }, pageRows.map(function(r) {
+					return h('button', { type: 'button', key: r.id, class: 'nm-history-item',
+						onClick: function() { props.onCompare && props.onCompare(r.id, range); } },
+						h('div', { class: 'nm-history-item-head' },
+							h('strong', null, r.name || r.id),
+							h('span', { class: 'nm-chip nm-chip-region-' + r.region }, regionText(r.region)),
+							h('span', { class: 'nm-history-samples' }, num(r.samples, 0) + ' ' + t('Samples'))),
+						h('div', { class: 'nm-target-metrics' },
+							h('div', { class: 'nm-metric' }, h('span', null, t('Avg')), h('b', null, latency(r.avg) + ' ms')),
+							h('div', { class: 'nm-metric' }, h('span', null, t('P95') + '*'), h('b', null, latency(r.p95), h(EstMark))),
+							h('div', { class: 'nm-metric' }, h('span', null, t('Loss')), h('b', null, percent(r.loss))),
+							h('div', { class: 'nm-metric' }, h('span', null, t('Availability')), h('b', null, percent(r.success_rate, 0)))),
+						h('div', { class: 'nm-history-sub' },
+							'P50 ' + latency(r.p50) + ' · ' + t('Min') + ' ' + latency(r.min) + ' · ' + t('Max') + ' ' + latency(r.max) + ' · P99* ' + latency(r.p99)));
+				})),
 				h('div', { class: 'nm-pager' },
 					h('span', { class: 'nm-pager-info' }, t('Total') + ' ' + rows.length + ' · ' + t('Source') + ': ' +
 						(result.source === 'persistent' ? t('Persistent history') : t('Memory ring'))),
@@ -2573,17 +2608,18 @@ function Targets(props) {
 			h('div', { class: 'nm-page-head-text' },
 				h('h2', { class: 'nm-page-title' }, t('Targets')),
 				h('p', { class: 'nm-page-sub' }, t('Manage probe targets'))),
-			h('div', { class: 'nm-page-actions' },
+			h('div', { class: 'nm-page-actions nm-targets-actions' },
 				h('button', { type: 'button', class: 'nm-btn nm-btn-primary', onClick: function() { setEditing(null); setEditorOpen(true); } }, t('Add target')),
-				h('button', { type: 'button', class: 'nm-btn nm-btn-secondary', disabled: busy || !selected.size, onClick: function() { batch(true); } }, t('Enable selected')),
-				h('button', { type: 'button', class: 'nm-btn nm-btn-secondary', disabled: busy || !selected.size, onClick: function() { batch(false); } }, t('Disable selected')),
-				h('button', { type: 'button', class: 'nm-btn nm-btn-secondary', onClick: load }, t('Refresh')),
-				h('input', { class: 'nm-input', style: { maxWidth: '220px' }, placeholder: t('Search'),
+				h('div', { class: 'nm-targets-actions-row' },
+					h('button', { type: 'button', class: 'nm-btn nm-btn-secondary', disabled: busy || !selected.size, onClick: function() { batch(true); } }, t('Enable selected')),
+					h('button', { type: 'button', class: 'nm-btn nm-btn-secondary', disabled: busy || !selected.size, onClick: function() { batch(false); } }, t('Disable selected')),
+					h('button', { type: 'button', class: 'nm-btn nm-btn-secondary', onClick: load }, t('Refresh'))),
+				h('input', { class: 'nm-input nm-targets-search', style: { maxWidth: '220px' }, placeholder: t('Search'),
 					'aria-label': t('Search'), value: q, onInput: function(e) { setQ(e.target.value); } }),
-				h('button', { type: 'button', class: 'nm-btn nm-btn-text', onClick: props.onSettings }, t('Global settings')))),
+				h('button', { type: 'button', class: 'nm-btn nm-btn-text nm-targets-settings', onClick: props.onSettings }, t('Global settings')))),
 
-		h('section', { class: 'nm-tcard' },
-				h('div', { class: 'nm-table-box' },
+		h('section', { class: 'nm-tcard nm-targets-table-card' },
+				h('div', { class: 'nm-table-box nm-table-desktop' },
 					h('table', { class: 'nm-table' },
 						h('thead', null, h('tr', null,
 							h('th', { scope: 'col', 'aria-label': t('Select') },
@@ -2624,8 +2660,42 @@ function Targets(props) {
 									h('button', { type: 'button', class: 'nm-btn nm-btn-icon', title: t('Delete'), 'aria-label': t('Delete'),
 										onClick: function() { setConfirmDel(tg); } }, trashSvg()))));
 						})))),
-				h('div', { class: 'nm-pager' },
-					h('span', { class: 'nm-pager-info' }, t('Total') + ' ' + targets.length + ' ' + t('targets'))),
+		h('div', { class: 'nm-cards-mobile nm-targets-cards' },
+			loading ? h(Loading) :
+			!targets.length ? h(EmptyState, { size: 'sm', message: t('No targets configured'),
+				cta: t('Add target'), onCta: function() { setEditing(null); setEditorOpen(true); } }) :
+			!filtered.length ? h(EmptyState, { size: 'sm', message: t('No matching targets') }) :
+			filtered.map(function(tg, i) {
+				return h('section', { key: tg.id, class: 'nm-tcard nm-target-item' + (tg.enabled ? '' : ' is-disabled') },
+					h('div', { class: 'nm-target-item-head' },
+						h('span', { class: 'nm-check' },
+							h('input', { type: 'checkbox', 'aria-label': t('Select') + ' ' + (tg.name || tg.id),
+								checked: selected.has(tg.id), onChange: function() { toggleOne(tg.id); } })),
+						h('div', { class: 'nm-target-item-title' },
+							h('div', { class: 'nm-target-name' }, tg.name || tg.id),
+							h('div', { class: 'nm-target-host' }, tg.host || '—')),
+						h('span', { class: 'nm-chip ' + (tg.enabled ? 'nm-chip-excellent' : 'nm-chip-unknown') },
+							h('span', { class: 'nm-chip-sym' }, tg.enabled ? '●' : '○'),
+							' ' + t(tg.enabled ? 'Enabled' : 'Disabled'))),
+					h('div', { class: 'nm-target-item-meta' },
+						h('span', { class: 'nm-meta-pill' }, tg.proto === 'tcp' ? ('TCP:' + (tg.tcp_port || '—')) : 'ICMP'),
+						h('span', { class: 'nm-chip nm-chip-region-' + tg.region }, regionText(tg.region)),
+						h('span', { class: 'nm-meta-pill' }, tg.family === 'both' ? t('Both stacks') : String(tg.family || 'auto')),
+						h('span', { class: 'nm-meta-pill' }, t('Interval') + ' ' + (Number(tg.interval) ? tg.interval + 's' : t('Inherit'))),
+						h('span', { class: 'nm-meta-pill' }, t('Timeout') + ' ' + (Number(tg.timeout) ? tg.timeout + 's' : t('Inherit')))),
+					h('div', { class: 'nm-target-item-actions' },
+						h('button', { type: 'button', class: 'nm-btn nm-btn-icon', title: t('Edit'), 'aria-label': t('Edit'),
+							onClick: function() { setEditing(tg); setEditorOpen(true); } }, pencilSvg()),
+						h('button', { type: 'button', class: 'nm-btn nm-btn-icon', title: t('Move up'), 'aria-label': t('Move up'),
+							disabled: i === 0 || busy, onClick: function() { move(tg.id, -1); } }, upSvg()),
+						h('button', { type: 'button', class: 'nm-btn nm-btn-icon', title: t('Move down'), 'aria-label': t('Move down'),
+							disabled: i === filtered.length - 1 || busy, onClick: function() { move(tg.id, 1); } }, downSvg()),
+						h('button', { type: 'button', class: 'nm-btn nm-btn-icon', title: t('Delete'), 'aria-label': t('Delete'),
+							onClick: function() { setConfirmDel(tg); } }, trashSvg())));
+			}),
+		),
+		h('div', { class: 'nm-pager' },
+			h('span', { class: 'nm-pager-info' }, t('Total') + ' ' + targets.length + ' ' + t('targets'))),
 
 		/* 新增/编辑弹窗（单例守卫 editorOpen） */
 		h(TargetEditor, { open: editorOpen, editing: editing, onClose: function() { setEditorOpen(false); },
@@ -3054,7 +3124,7 @@ function Settings(props) {
 				h('button', { type: 'button', class: 'nm-btn nm-btn-secondary', disabled: busy || (!dirty && !staged), onClick: revert }, t('Discard')))),
 
 		/* 服务控制面板 */
-		h('section', { class: 'nm-tcard' },
+		h('section', { class: 'nm-tcard nm-service-card' },
 			h('div', { class: 'nm-card-head' },
 				h('div', null,
 					h('div', { class: 'nm-card-title' }, t('Service')),

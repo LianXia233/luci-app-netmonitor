@@ -1536,6 +1536,48 @@ function liveToasts() {
 		/@supports not \(backdrop-filter/.test(css2));
 }
 
+/* ---- G2. 主题跟随 / 缓存戳 / 移动端卡片降级 ---- */
+{
+	const commonSrc = stripComments(fs.readFileSync(path.join(NET, 'common.js'), 'utf8'));
+	const baseCss = stripComments(fs.readFileSync(path.join(NET, 'base.css'), 'utf8'));
+	const tokensCss = stripComments(fs.readFileSync(path.join(NET, 'tokens.css'), 'utf8'));
+	const compCss = stripComments(fs.readFileSync(path.join(NET, 'components.css'), 'utf8'));
+	const appSrc = stripComments(fs.readFileSync(path.join(NET, 'nm-app.js'), 'utf8'));
+
+	check('资源加载: CSS 注入统一带版本缓存戳（ASSET_VERSION + LuCI resource_version）',
+		/var ASSET_VERSION = '[^']+'/.test(commonSrc) &&
+		/'v=' \+ encodeURIComponent\(ver\)/.test(commonSrc) &&
+		/L\.env\.resource_version/.test(commonSrc),
+		'CSS 注入缺少版本查询串，升级后浏览器会继续使用旧样式缓存');
+	check('主题: tokens.css 通过 color-scheme + light-dark 跟随 html[data-darkmode] 与系统偏好',
+		/html\[data-darkmode="true"\]\s*\{\s*color-scheme:\s*dark;/.test(tokensCss) &&
+		/html\[data-darkmode="false"\]\s*\{\s*color-scheme:\s*light;/.test(tokensCss) &&
+		/@supports \(color: light-dark\(#fff, #000\)\)/.test(tokensCss) &&
+		/@supports not \(color: light-dark\(#fff, #000\)\)/.test(tokensCss),
+		'主题变量没有响应 Vantage data-darkmode 显式切换');
+	check('主题: 页面背景优先使用主题变量 --bg / --background-color，再回退插件 token',
+		/background-color:\s*var\(--bg,\s*var\(--background-color,\s*var\(--nm-bg-base\)\)\)/.test(baseCss) &&
+		/\.nm-root\s*\{[^}]*background-color/.test(baseCss));
+	check('移动端: 表格仅在有卡片替代时隐藏，避免空白',
+		/\.nm-table-box\.nm-table-desktop/.test(compCss) &&
+		/\.nm-targets-table-card/.test(compCss) &&
+		/\.nm-history-table-card/.test(compCss) &&
+		!/@media \(max-width:\s*768px\)\s*\{\s*\.nm-table-box\s*\{\s*display:\s*none;/.test(compCss),
+		'全局隐藏 .nm-table-box 会让目标/历史/区域明细在移动端变成空白');
+	check('移动端: 图表/迷你折线不再被 220px min-height 撑出空白',
+		/\.nm-chart-box\s*\{[^}]*min-height:\s*0/.test(compCss));
+	check('移动端: 目标管理渲染卡片列表（默认目标可见）',
+		/nm-targets-cards/.test(appSrc) && /nm-target-item-actions/.test(appSrc) &&
+		/nm-hist[o]ry-cards/.test(appSrc) && /nm-region-cards/.test(appSrc),
+		'目标/历史/区域缺少移动端卡片列表');
+	check('区域页: 请求 spark 数据并渲染移动端明细卡片',
+		/usePoll\(apiGetStatus\(true\),\s*5,\s*hostRef,\s*true\)/.test(appSrc) &&
+		/function detailCards/.test(appSrc));
+	check('概览: 丢包率 KPI 不再重复拼接百分号',
+		/kpi\(t\('Packet loss'\),\s*percent\(overall\.loss\),\s*''\)/.test(appSrc) &&
+		!/kpi\(t\('Packet loss'\),\s*percent\(overall\.loss\),\s*'%'\)/.test(appSrc));
+}
+
 /* ---- H. i18n：新增文案入模版与译文 ---- */
 {
 	const pot = fs.readFileSync(path.join(ROOT, 'po', 'templates', 'luci-app-netmonitor.pot'), 'utf8');
