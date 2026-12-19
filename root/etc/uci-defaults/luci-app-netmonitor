@@ -21,13 +21,20 @@ NM_CFG=netmonitor
 # 顺序解析到 AAAA 并持续 100% 丢包（实机复现），而 IPv4 正常。仅在目标仍是
 # 出厂 host 且 family 仍是 auto 时迁移为 both（优先 IPv4，失败回退 IPv6），
 # 不覆盖用户其他配置。
-if [ "$(uci -q get "$NM_CFG.baidu.host" 2>/dev/null)" = "www.baidu.com" ] && \
-   [ "$(uci -q get "$NM_CFG.baidu.family" 2>/dev/null)" = "auto" ]; then
-	uci -q set "$NM_CFG.baidu.family='both'"
-	uci -q commit "$NM_CFG"
-	# 包 postinst 的 restart 早于本脚本执行，若不重新加载，运行中的守护进程
-	# 仍持有迁移前的 family=auto 配置（实机复现）。
-	/etc/init.d/netmonitor reload >/dev/null 2>&1 || true
+#
+# 注意：uci set 的值不能包在双引号里的单引号中（如 "$key='both'"），否则
+# 引号会被 UCI 当作值的一部分存成 ''\''both'\'''，守护进程校验失败退回 auto。
+# 这里直接写 family=both；同时把带引号的错误值一并规范化。
+if [ "$(uci -q get "$NM_CFG.baidu.host" 2>/dev/null)" = "www.baidu.com" ]; then
+	case "$(uci -q get "$NM_CFG.baidu.family" 2>/dev/null)" in
+		auto|"'both'")
+			uci -q set "$NM_CFG.baidu.family=both"
+			uci -q commit "$NM_CFG"
+			# 包 postinst 的 restart 早于本脚本执行，若不重新加载，运行中的
+			# 守护进程仍持有迁移前的 family=auto 配置（实机复现）。
+			/etc/init.d/netmonitor reload >/dev/null 2>&1 || true
+			;;
+	esac
 fi
 
 # 已有配置则跳过默认值写入（不 exit，后续的服务启动仍需执行）

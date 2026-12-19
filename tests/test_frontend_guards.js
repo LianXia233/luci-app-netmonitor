@@ -1603,11 +1603,15 @@ function liveToasts() {
 		'概览页头「立即刷新」仍会拉成整行白条');
 	const netmonCfg = fs.readFileSync(path.join(ROOT, 'root', 'etc', 'config', 'netmonitor'), 'utf8');
 	const uciDef = fs.readFileSync(path.join(ROOT, 'root', 'etc', 'uci-defaults', 'luci-app-netmonitor'), 'utf8');
+	const migStart = uciDef.indexOf('升级迁移');
+	const migBlock = migStart >= 0 ? uciDef.slice(migStart, uciDef.indexOf('if ! uci -q show')) : '';
 	check('默认目标: Baidu 使用 both 双栈回退，避免 IPv6 不可达时 auto 走 AAAA 100% 丢包',
 		/config target 'baidu'[\s\S]*?option family 'both'/.test(netmonCfg) &&
-		/baidu\.family='both'/.test(uciDef) &&
-		/baidu\.host[\s\S]*?www\.baidu\.com[\s\S]*?baidu\.family[\s\S]*?auto[\s\S]*?baidu\.family='both'[\s\S]*?netmonitor reload/.test(uciDef),
-		'Baidu 默认仍为 auto、或迁移后未重载守护进程，IPv6 不通时会继续 100% 丢包');
+		/printf "set %s\.baidu\.family='both'\\n"/.test(uciDef) &&
+		migBlock.indexOf('uci -q set "$NM_CFG.baidu.family=both"') >= 0 &&
+		migBlock.indexOf('netmonitor reload') >= 0 &&
+		migBlock.indexOf("baidu.family='both'\"") < 0,
+		'Baidu 默认仍为 auto、迁移值被内嵌引号污染、或迁移后未重载守护进程');
 }
 
 /* ---- H. i18n：新增文案入模版与译文 ---- */
