@@ -534,3 +534,29 @@ jobs:
         run: |
           echo "ipk job : ${{ needs.build.result }}"
           echo "artifacts: luci-app-netmonitor-ipk / luci-app-netmonitor-apk"
+
+  # Only a successful tag build prunes the release surface. Running this from
+  # the matrix build jobs would race; keeping it as a single dependent job
+  # makes the "latest only" rule deterministic.
+  cleanup:
+    name: Keep only the latest release
+    needs: build
+    if: success() && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Keep only the latest GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          keep="${GITHUB_REF_NAME}"
+          echo "keeping release ${keep}; removing all others"
+          gh release list --limit 100 --json tagName --jq '.[].tagName' | while IFS= read -r tag; do
+            if [ "$tag" = "$keep" ]; then
+              continue
+            fi
+            echo "deleting stale release ${tag}"
+            gh release delete "$tag" --yes --cleanup-tag
+          done
+          echo "remaining releases:"
+          gh release list --limit 10
